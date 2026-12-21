@@ -1,32 +1,41 @@
-import { datasetAllergenSchema, openingHoursSchema, type cities } from "@twiggy/shared";
+import { datasetAllergenSchema, dietSchema, dishDietSchema, openingHoursSchema, type cities } from "@twiggy/shared";
 import type { Account } from "./accounts.ts";
 import type { Diet, Dish, Restaurant } from "./generated/prisma/client.ts";
 
 const aliases = new Map<string, string[]>([
   ["peanuts", ["peanut"]], ["groundnut", ["peanut"]], ["groundnuts", ["peanut"]],
-  ["tree nuts", ["tree_nut"]], ["tree nut", ["tree_nut"]], ["treenut", ["tree_nut"]],
+  ["pea nut", ["peanut"]], ["pea nuts", ["peanut"]], ["ground nut", ["peanut"]], ["ground nuts", ["peanut"]],
+  ["tree nuts", ["tree_nut"]], ["tree nut", ["tree_nut"]], ["treenut", ["tree_nut"]], ["treenuts", ["tree_nut"]],
   ["nuts", ["peanut", "tree_nut"]], ["nut", ["peanut", "tree_nut"]],
   ["cashew", ["tree_nut"]], ["cashews", ["tree_nut"]], ["almond", ["tree_nut"]],
   ["almonds", ["tree_nut"]], ["walnut", ["tree_nut"]], ["walnuts", ["tree_nut"]],
-  ["milk", ["dairy"]], ["lactose", ["dairy"]], ["milk protein", ["dairy"]],
-  ["eggs", ["egg"]], ["wheat", ["gluten"]],
+  ["pistachio", ["tree_nut"]], ["pistachios", ["tree_nut"]], ["hazelnut", ["tree_nut"]], ["hazelnuts", ["tree_nut"]],
+  ["milk", ["dairy"]], ["cow milk", ["dairy"]], ["cow s milk", ["dairy"]], ["milk protein", ["dairy"]],
+  ["milk proteins", ["dairy"]], ["milk products", ["dairy"]], ["dairy products", ["dairy"]],
+  ["whey", ["dairy"]], ["casein", ["dairy"]],
+  ["eggs", ["egg"]], ["egg white", ["egg"]], ["egg whites", ["egg"]], ["egg yolk", ["egg"]],
+  ["egg yolks", ["egg"]], ["egg protein", ["egg"]], ["ovalbumin", ["egg"]],
   ["prawns", ["shellfish"]], ["prawn", ["shellfish"]], ["shrimp", ["shellfish"]],
   ["shrimps", ["shellfish"]], ["crab", ["shellfish"]], ["lobster", ["shellfish"]],
-  ["soya", ["soy"]], ["soybean", ["soy"]], ["soybeans", ["soy"]],
+  ["soya", ["soy"]], ["soybean", ["soy"]], ["soybeans", ["soy"]], ["soy bean", ["soy"]], ["soy beans", ["soy"]],
 ]);
+
+function normalizedLabel(value: string) {
+  return value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
 
 export function normalizeAllergens(values: readonly string[]) {
   return [...new Set(values.flatMap((value) => {
-    const name = value.normalize("NFKC").trim().toLowerCase().replace(/[\s_-]+/g, " ");
+    const name = normalizedLabel(value);
     return aliases.get(name) ?? [name];
   }))].sort();
 }
 
 const namedIngredients = [
-  ["peanut", /\b(?:peanuts?|groundnuts?)\b/i],
+  ["peanut", /\b(?:pea ?nuts?|ground ?nuts?)\b/i],
   ["tree_nut", /\b(?:tree nuts?|almonds?|cashews?|walnuts?|pistachios?|hazelnuts?)\b/i],
-  ["dairy", /\b(?:paneer|cheese|milk|yogurt|curd|ghee|butter|cream|lassi)\b/i],
-  ["egg", /\beggs?\b/i],
+  ["dairy", /\b(?:paneer|cheese|milk|yog(?:h)?urt|curd|ghee|butter|cream|lassi|whey|casein)\b/i],
+  ["egg", /\b(?:eggs?|ovalbumin)\b/i],
   ["gluten", /\b(?:wheat|gluten|seitan|maida)\b/i],
   ["shellfish", /\b(?:prawns?|shrimp|crab|lobster|shellfish|mussels?|oysters?)\b/i],
   ["soy", /\b(?:soy|soya|soybeans?|tofu|tempeh)\b/i],
@@ -34,28 +43,40 @@ const namedIngredients = [
 
 type DietaryDish = Pick<Dish, "name" | "vegType" | "jainFriendly" | "allergens">;
 
+export function declaredAllergens(values: unknown) {
+  if (!Array.isArray(values) || !values.every((value) => typeof value === "string")) return null;
+  const labels = normalizeAllergens(values);
+  const parsed = datasetAllergenSchema.array().safeParse(labels);
+  return parsed.success ? parsed.data : null;
+}
+
 export function meetsDiet(dish: DietaryDish, diet: Diet) {
+  if (!dietSchema.safeParse(diet).success || !dishDietSchema.safeParse(dish.vegType).success ||
+    typeof dish.jainFriendly !== "boolean") return false;
+  const name = normalizedLabel(dish.name);
+  const meat = /\b(?:chicken|mutton|beef|pork|fish|prawns?|shrimp|crab|lobster|shellfish)\b/.test(name);
+  const egg = /\b(?:eggs?|ovalbumin)\b/.test(name) || declaredAllergens(dish.allergens)?.includes("egg");
+  const onionOrGarlic = /\b(?:onions?|garlic|shallots?|leeks?|chives?)\b/.test(name);
+  // A positive ingredient signal can invalidate a restrictive label.
+  if ((meat && dish.vegType !== "nonveg") || (egg && dish.vegType === "veg") ||
+    (dish.jainFriendly && (dish.vegType !== "veg" || onionOrGarlic))) return false;
   if (diet === "nonveg") return true;
-  if (dish.vegType === "nonveg") return false;
-  // Explicit animal ingredient names override inconsistent vegetarian metadata.
-  if (/\b(?:chicken|mutton|beef|pork|fish|prawns?|shrimp|crab|lobster|shellfish)\b/i.test(dish.name)) return false;
-  if (diet === "eggetarian") return dish.vegType === "veg" || dish.vegType === "egg";
-  const containsEgg = dish.allergens?.includes("egg") || /\beggs?\b/i.test(dish.name);
-  return dish.vegType === "veg" && !containsEgg && (diet !== "jain" || dish.jainFriendly === true);
+  if (diet === "eggetarian") return dish.vegType !== "nonveg";
+  return dish.vegType === "veg" && (diet !== "jain" || dish.jainFriendly);
 }
 
 export function allergenConflict(dish: DietaryDish, preferences: readonly string[]) {
-  if (!Array.isArray(dish.allergens) || dish.allergens.some((item) => !datasetAllergenSchema.safeParse(item).success)) {
-    return "ALLERGEN_DATA_UNAVAILABLE";
-  }
+  const labels = declaredAllergens(dish.allergens);
   const restricted = normalizeAllergens(preferences);
-  if (restricted.some((item) => !datasetAllergenSchema.safeParse(item).success)) return "ALLERGEN_DATA_UNAVAILABLE";
-  const declared = new Set(normalizeAllergens(dish.allergens));
+  if (!labels) return "ALLERGEN_DATA_UNAVAILABLE";
+  const declared = new Set<string>(labels);
   if (dish.vegType === "egg") declared.add("egg");
+  const name = normalizedLabel(dish.name);
   for (const [allergen, pattern] of namedIngredients) {
-    if (pattern.test(dish.name)) declared.add(allergen);
+    if (pattern.test(name)) declared.add(allergen);
   }
-  return restricted.some((item) => declared.has(item)) ? "ALLERGEN_CONFLICT" : null;
+  if (restricted.some((item) => declared.has(item))) return "ALLERGEN_CONFLICT";
+  return restricted.some((item) => !datasetAllergenSchema.safeParse(item).success) ? "ALLERGEN_DATA_UNAVAILABLE" : null;
 }
 
 const indiaTime = new Intl.DateTimeFormat("en-GB", {

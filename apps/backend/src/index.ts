@@ -6,6 +6,7 @@ const env = readEnv();
 const db = createDatabase(env.DATABASE_URL);
 const { app, orders } = createApp({
   db, jwtSecret: env.JWT_SECRET, frontendOrigin: env.FRONTEND_ORIGIN, mcpAllowedOrigins: env.MCP_ALLOWED_ORIGINS,
+  genieMcpEndpoint: () => `http://${env.HOST.includes(":") ? "[::1]" : "127.0.0.1"}:${env.PORT}/mcp`,
 });
 const server = app.listen(env.PORT, env.HOST, () => console.info(`Twiggy API listening on ${env.HOST}:${env.PORT}`));
 

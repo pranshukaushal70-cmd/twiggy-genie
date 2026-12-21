@@ -4,8 +4,8 @@
 | --- | --- | --- |
 | 1 | Workspaces, environment, PostgreSQL, verified catalog import | Complete |
 | 2 | Account isolation, catalog, ETA, cart, and persisted orders | Complete |
-| 3 | Eight Streamable HTTP MCP tools and isolated evaluation tokens | Complete locally |
-| 4 | Deterministic policy checks and atomic confirmation consumption | Pending |
+| 3 | Eight Streamable HTTP MCP tools and isolated evaluation tokens | Complete |
+| 4 | Deterministic guardrails, approval boundary and adversarial verification | Complete locally |
 | 5 | Streaming Gemini agent using the MCP tools | Pending |
 | 6 | Responsive storefront, Genie, checkout, and tracking | Pending |
 | 7 | Voice, Hinglish, preference memory, and live updates | Pending |
@@ -44,4 +44,13 @@
 - Seven unit and foundation tests, eleven Commerce API integration tests and twelve MCP integration tests passed. MCP tests used the official SDK client and a real listening HTTP server with an isolated PostgreSQL schema. They covered initialization, discovery, all tools, transport and argument validation, isolation, deterministic policy, confirmation expiry and replay, concurrent placement and cancellation.
 - A separate smoke run launched the production backend build, minted an evaluation token, negotiated protocol `2025-11-25` and exercised all eight tools via the official SDK. It placed, tracked and cancelled a simulated order. The Inspector setup is documented. Verification used the SDK client.
 - Lint, type checking and both production builds passed. The npm audit reported zero known vulnerabilities. Prisma reported no pending migrations or schema drift. The existing database still had 120 restaurants and 3,000 dishes. Test orders were created only in disposable local schemas.
-- The [planned Genie approval boundary](ARCHITECTURE.md#future-genie-approval-boundary) keeps model output separate from human approval. Phase 3 is ready for Phase 4 review.
+- The [Genie approval boundary design](ARCHITECTURE.md#genie-approval-boundary) keeps model output separate from human approval.
+
+## Phase 4 implementation and verification
+
+- Fixed permissive handling of inconsistent dietary metadata, broadened safe alias normalization, and kept unsupported wheat and lactose restrictions outside the organizer's groups. Added JSON structure checks, payable-amount defenses and checkout context binding. The [threat model](SECURITY.md) records the tested boundaries and remaining limitations.
+- Implemented conversation-bound Genie approval with scoped MCP credentials, exact summary checks, expiry and replacement handling, and a separate browser challenge above ₹2,000. The eight public MCP tool contracts and evaluation-token request and response are unchanged.
+- Seven unit and foundation tests, eleven Commerce API tests, twelve MCP tests and fifteen dedicated security tests passed. All 30 previous regressions passed. The new suite covered actual catalog prompt injections, ordering and data isolation, allergy and dietary policy, one-paise budget boundaries, confirmation races and stale or forged Genie approvals.
+- The production build and official SDK smoke negotiated protocol `2025-11-25` and verified the exact evaluation-token response, all eight tools, ordinary checkout, rejection before Genie approval, successful approved Genie placement and cancellation.
+- Both builds, lint, type checking and the dependency audit passed. The additive Prisma migration applied in place with no detected drift. The catalog checksum, 120 restaurant and 3,000 dish counts, and existing commerce record counts stayed unchanged. Test orders used disposable PostgreSQL schemas.
+- The Genie approval boundary is ready for Phase 5 integration. The LLM agent and real-model adversarial evaluation remain pending.

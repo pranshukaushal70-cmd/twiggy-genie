@@ -47,6 +47,9 @@ export function validateCart(account: Account, items: CartLine[], now: Date) {
     if (!Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > maxQuantity) {
       throw new ApiError(409, "QUANTITY_LIMIT", `Each dish can have up to ${maxQuantity} servings.`);
     }
+    if (!Number.isSafeInteger(line.dish.pricePaise) || line.dish.pricePaise < 1 || line.dish.pricePaise > maxPaise) {
+      throw new ApiError(409, "INVALID_CATALOG_PRICE", "A current item price is unavailable.");
+    }
     checkDish(account, line.dish, now);
   }
   const totalPaise = items.reduce((sum, line) => sum + line.quantity * line.dish.pricePaise, 0);
@@ -90,6 +93,9 @@ export function createCart(db: Database, clock: Clock) {
       if (mode === "set" && !existing) throw new ApiError(404, "CART_ITEM_NOT_FOUND", "Dish is not in your cart.");
       const previous = existing?.quantity ?? 0;
       const next = mode === "add" ? previous + quantity : quantity;
+      if (!Number.isInteger(quantity) || quantity < (mode === "add" ? 1 : 0) || next > maxQuantity) {
+        throw new ApiError(409, "QUANTITY_LIMIT", `Each dish can have up to ${maxQuantity} servings.`);
+      }
       const now = clock();
       if (next === previous) return cartView(cart, account, now);
 

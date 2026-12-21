@@ -3,7 +3,7 @@ import type { Account } from "./accounts.ts";
 import type { CatalogQuery } from "./contracts.ts";
 import type { Database } from "./db.ts";
 import { ApiError } from "./errors.ts";
-import { allergenConflict, estimateDelivery, isRestaurantOpen, meetsDiet } from "./food-policy.ts";
+import { allergenConflict, declaredAllergens, estimateDelivery, isRestaurantOpen, meetsDiet } from "./food-policy.ts";
 import type { Dish, Restaurant } from "./generated/prisma/client.ts";
 
 export type Clock = () => Date;
@@ -15,7 +15,7 @@ function contains(text: string, query: string | undefined) {
 function dishCard(dish: Dish, restaurant: Restaurant, account: Account, available: boolean) {
   const { id, restaurantId, name, vegType, jainFriendly, spiceLevel, allergens, pricePaise, rating } = dish;
   return {
-    id, restaurantId, name, vegType, jainFriendly, spiceLevel, allergens, pricePaise, rating, available,
+    id, restaurantId, name, vegType, jainFriendly, spiceLevel, allergens: declaredAllergens(allergens), pricePaise, rating, available,
     delivery: estimateDelivery(restaurant, account, dish.prepMinutes),
   };
 }
@@ -32,6 +32,7 @@ function matchedDishes(
   const allergens = [...account.allergens, ...(query.allergens ?? [])];
   return restaurant.dishes.filter((dish) => (
     contains(dish.name, term) && contains(dish.name, query.dishQuery) &&
+    Number.isSafeInteger(dish.pricePaise) && dish.pricePaise > 0 &&
     dish.rating >= (minRating ?? 0) && dish.pricePaise >= (query.minPricePaise ?? 0) &&
     dish.pricePaise <= Math.min(query.maxPricePaise ?? Infinity, account.budgetPaise ?? Infinity) &&
     dish.spiceLevel >= (query.minSpice ?? 0) && dish.spiceLevel <= (query.maxSpice ?? 5) &&

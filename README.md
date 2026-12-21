@@ -63,6 +63,10 @@ Travel uses straight-line haversine distance, a 1.25 road-distance multiplier, a
 
 The database stores the current status and next transition. The simulation accepts an order after 30 seconds, starts preparation after 90 seconds, sends it out at 60% of the ETA, and marks it delivered at the ETA. Tracking catches up after downtime. Cancellation is available while placed or accepted, up to the start of preparation. Repeating a successful cancellation returns the cancelled order.
 
+### Genie browser checkout
+
+Under `/api/genie/conversations/:conversationId/checkout`, call `POST /preview` for the summary, `POST /:approvalId/approve` after a user action, and `POST /:approvalId/place` to submit through MCP. Requests use the ordinary account bearer and configured frontend Origin. The approval body contains `approvalChallenge`, `version`, `totalPaise` and `decision: "approve"`. Above ₹2,000, use `decision: "approve_high_value"` and the returned `additionalApprovalChallenge` after a second explicit action. Placement accepts `approvalChallenge`. Bind the server to loopback or a wildcard address so its trusted client can reach its own MCP endpoint. The backend approval flow is ready for integration with the future Genie UI. [Security boundaries](SECURITY.md)
+
 ## MCP server
 
 Connect to `/mcp` over Streamable HTTP with `Authorization: Bearer <token>`. Use `POST /api/eval/token` for a fresh evaluation account. The [MCP guide](MCP.md) contains the eight tool schemas, token generation, sample calls and Inspector and VS Code setup. See the [architecture](ARCHITECTURE.md) for confirmation lifecycles and the planned Genie approval boundary, and [AI usage](AI_USAGE.md) for the development disclosure.
@@ -75,6 +79,7 @@ npm run typecheck
 npm run test
 npm run test:commerce
 npm run test:mcp
+npm run test:security
 npm run build
 ```
 

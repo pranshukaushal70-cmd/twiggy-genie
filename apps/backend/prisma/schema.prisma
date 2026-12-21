@@ -114,13 +114,29 @@ model Confirmation {
   cartVersion  Int
   items        Json
   totalPaise   Int
+  contextHash  String?
   expiresAt    DateTime
   consumedAt   DateTime?
   additionalIdHash String?
   order        Order?
+  genieApproval GenieApproval?
 
   @@index([cartId, cartVersion])
   @@index([expiresAt])
+}
+
+model GenieApproval {
+  id                 String       @id
+  conversationId     String
+  confirmationIdHash String       @unique
+  confirmation       Confirmation @relation(fields: [confirmationIdHash], references: [idHash], onDelete: Cascade)
+  approvedAt         DateTime?
+  highValueChallengeHash String?
+  highValueApprovedAt DateTime?
+  supersededAt       DateTime?
+  createdAt          DateTime     @default(now())
+
+  @@index([conversationId, supersededAt])
 }
 
 model Order {

@@ -9,8 +9,8 @@ flowchart LR
     Services --> DB[("PostgreSQL via Prisma")]
     Import["Validated organizer catalog import"] --> DB
     Worker["Order progression worker"] --> DB
-    Browser["Future Genie approval UI"] -.-> Orchestrator["Future server-side orchestrator"]
-    Orchestrator -.->|"Same MCP tools"| MCP
+    Browser["Genie browser approval endpoints"] --> Orchestrator["Trusted checkout orchestrator"]
+    Orchestrator -->|"Scoped JWT and existing MCP tools"| MCP
 ```
 
 The API uses the same commerce service instances for REST and MCP. MCP receives a bound user identity from the verified JWT. The transport validates browser Origin where supplied, bounds JSON, limits requests and creates an SDK server for that request. The SDK handles initialization, version negotiation, tool discovery and calls. Zod validates application arguments and results. Closed restaurants, incompatible dishes and over-budget carts are rejected by the commerce services irrespective of caller.
@@ -20,6 +20,7 @@ The API uses the same commerce service instances for REST and MCP. MCP receives 
 - A user has one cart and owns many orders. Evaluation accounts use the same model with a read-only profile and an atomically created empty cart.
 - A restaurant owns its catalog dishes and fulfills only its own single-restaurant carts. Cart lines refer to dishes and carry quantities. Restaurant IDs and dish IDs come from the organizer.
 - A confirmation belongs to a cart and the same user. It stores a digest, cart revision, item quantities and unit prices, total, expiry and consumption timestamp. High-value previews can have an additional confirmation digest.
+- A new confirmation includes a digest of the current profile and delivery context. A Genie confirmation has a linked approval with a conversation ID, approval timestamps, supersession state and, for high-value orders, a separate browser challenge digest. Ownership, cart revision, amount and expiry come from the linked confirmation.
 - An order refers to its unique consumed confirmation and contains immutable item and price snapshots. Status and the next transition time are persisted. Tracking and the worker can catch up from those persisted fields.
 
 ## Confirmation lifecycle
@@ -38,11 +39,13 @@ flowchart TD
 
 Updating the cart or account advances the revision. Checkout also compares a current server-side item and price snapshot. A failed transaction does not consume the confirmation. Serializable write conflicts are retried within the bounded transaction helper. Repeated or concurrent placements cannot create multiple orders for the same cart revision.
 
-## Future Genie approval boundary
+## Genie approval boundary
 
-The planned web-agent orchestrator owns the user's MCP bearer token on the backend and withholds confirmation IDs and tokens from the model. The model may request catalog tools, cart operations and previews through a narrow adapter. It cannot call the approval route or `place_order`.
+Authenticated browser requests reach `/api/genie/conversations/:conversationId/checkout`. The backend invokes `preview_order` over loopback with a 60-second preview-only MCP credential. The transaction creates the confirmation and pending Genie approval together. The browser receives the summary and its challenge. The future agent must keep the approval challenge and all credentials out of model inputs and traces.
 
-The orchestrator stores a pending approval record bound to the authenticated user, conversation, cart ID and version, final price, confirmation and expiry. Its browser-only approval endpoint checks the authenticated user and a one-time challenge from the rendered preview. A distinct second browser action is required above ₹2,000. Order submission uses the same MCP tools from trusted server code after the approval record passes ownership, freshness and one-time transition checks. Cart edits, expiry or a changed profile invalidate approval. The browser POST and protected state are authoritative, so chat text, generated instructions and dataset text cannot approve an order. This flow is designed for the later Genie implementation.
+The browser submits a typed approval event with the displayed total, cart revision and challenge. A high-value order requires a second event with the separate challenge returned after first approval. Trusted code then requests any needed high-value checkout confirmation and invokes `place_order` over MCP with a checkout-scoped credential for that approval. The transaction independently rechecks the approval, caller, conversation, cart revision, payable amount, current policy and expiry. A replacement preview supersedes earlier approvals in that conversation.
+
+Ordinary REST and MCP checkout cannot consume Genie-linked confirmations. External MCP clients keep the original checkout flow with their ordinary bearer and are responsible for human consent. See the [security threat model](SECURITY.md) for browser and credential boundaries.
 
 ## Deployment and trade-offs
 

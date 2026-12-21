@@ -13,6 +13,8 @@ import {
 } from "./contracts.ts";
 import type { Database } from "./db.ts";
 import { ApiError, parse } from "./errors.ts";
+import { genieApprovalRouter } from "./genie/approval.ts";
+import { validateJsonBody } from "./json-policy.ts";
 import { mcpRouter } from "./mcp/http.ts";
 import { createOrders } from "./orders.ts";
 
@@ -30,7 +32,8 @@ function actor(response: Response) {
 }
 
 const handleError: ErrorRequestHandler = (error: unknown, _request, response, next) => {
-  if (response.headersSent) return next(error);
+  if (response.destroyed) return;
+  if (response.headersSent) return next(new Error("API response interrupted."));
   if (error instanceof ApiError) {
     if (error.status === 401) response.setHeader("WWW-Authenticate", "Bearer");
     return response.status(error.status).json({ error: { code: error.code, message: error.message } });
@@ -38,6 +41,9 @@ const handleError: ErrorRequestHandler = (error: unknown, _request, response, ne
   const type = typeof error === "object" && error !== null && "type" in error ? error.type : undefined;
   if (type === "entity.parse.failed") {
     return response.status(400).json({ error: { code: "INVALID_JSON", message: "Send a valid JSON request body." } });
+  }
+  if (error instanceof URIError) {
+    return response.status(400).json({ error: { code: "INVALID_INPUT", message: "The request URL is malformed." } });
   }
   if (type === "entity.too.large") {
     return response.status(413).json({ error: { code: "PAYLOAD_TOO_LARGE", message: "The request body is too large." } });
@@ -54,6 +60,7 @@ export function createApp(options: {
   jwtSecret: string;
   frontendOrigin: string;
   mcpAllowedOrigins?: readonly string[];
+  genieMcpEndpoint?: () => string;
   clock?: Clock;
 }) {
   const { db, jwtSecret, frontendOrigin, clock = () => new Date() } = options;
@@ -65,18 +72,18 @@ export function createApp(options: {
   const app = express();
   app.disable("x-powered-by");
   app.use(helmet());
-  app.use("/mcp", mcpRouter(accounts.authenticate, { catalog, cart, checkout, orders },
+  app.use("/mcp", mcpRouter(accounts.authenticateMcp, { catalog, cart, checkout, orders },
     [frontendOrigin, ...(options.mcpAllowedOrigins ?? [])]));
   app.use(cors({ origin: frontendOrigin, allowedHeaders: ["Authorization", "Content-Type"] }));
   app.get("/health", (_request, response) => response.json({ status: "ok" }));
 
   const api = express.Router();
   api.use(limiter(60_000, 240));
-  api.use(express.json({ limit: "16kb", inflate: false }));
   api.use((_request, response, next) => {
     response.setHeader("Cache-Control", "no-store");
     next();
   });
+  api.use(express.json({ limit: "16kb", inflate: false }), validateJsonBody);
   api.post("/auth/signup", limiter(15 * 60_000, 8), async (request, response) => {
     response.status(201).json(await accounts.signup(parse(signupSchema, request.body)));
   });
@@ -92,6 +99,9 @@ export function createApp(options: {
     next();
   };
   api.use(authenticate);
+  api.use("/genie", limiter(60_000, 30), genieApprovalRouter({
+    actor, accounts, checkout, frontendOrigin, endpoint: options.genieMcpEndpoint,
+  }));
 
   api.get("/profile", async (_request, response) => {
     response.json(await accounts.profile(actor(response)));

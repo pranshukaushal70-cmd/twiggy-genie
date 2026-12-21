@@ -6,6 +6,7 @@ import type { createCart } from "../cart.ts";
 import type { createCatalog } from "../catalog.ts";
 import type { createCheckout } from "../checkout.ts";
 import { ApiError, parse } from "../errors.ts";
+import type { McpIdentity } from "../genie/scope.ts";
 import type { createOrders, orderView } from "../orders.ts";
 import { toolContracts, toolErrorSchema, type ToolName } from "./contracts.ts";
 
@@ -68,7 +69,7 @@ function orderResult(record: ReturnType<typeof orderView>) {
 const readOnly = { readOnlyHint: true, openWorldHint: false };
 const mutation = { readOnlyHint: false, destructiveHint: true, openWorldHint: false };
 
-export function createMcpServer(userId: string, { catalog, cart, checkout, orders }: McpServices) {
+export function createMcpServer({ userId, genie }: McpIdentity, { catalog, cart, checkout, orders }: McpServices) {
   const tools = {
     search_restaurants: tool(toolContracts.search_restaurants,
       "Find restaurants and matching dishes using the saved profile and any narrower filters. Prices are in INR paise.",
@@ -90,15 +91,18 @@ export function createMcpServer(userId: string, { catalog, cart, checkout, order
       "Validate the cart and return a short-lived confirmation. For a high-value order, repeat with its confirmationId and acknowledgeHighValue only after separate human approval.",
       { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
       async ({ confirmationId, acknowledgeHighValue }) => {
+        if (genie && (genie.purpose === "checkout") !== Boolean(acknowledgeHighValue)) {
+          throw new ApiError(403, "MCP_SCOPE_DENIED", "This credential cannot perform that preview action.");
+        }
         const quote = confirmationId && acknowledgeHighValue
-          ? await checkout.acknowledgeHighValue(userId, confirmationId)
-          : await checkout.preview(userId);
+          ? await checkout.acknowledgeHighValue(userId, confirmationId, genie)
+          : await checkout.preview(userId, genie);
         return { ...quote, expiresAt: quote.expiresAt.toISOString() };
       }),
     place_order: tool(toolContracts.place_order,
       "Place the exact previewed cart only after the human has approved it. A high-value order also needs its additional confirmation ID.",
       mutation, async ({ confirmationId, additionalConfirmationId }) =>
-        orderResult(await checkout.place(userId, confirmationId, additionalConfirmationId))),
+        orderResult(await checkout.place(userId, confirmationId, additionalConfirmationId, genie))),
     track_order: tool(toolContracts.track_order,
       "Read the current status, timestamps and delivery estimate for one of your orders.",
       { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
@@ -108,13 +112,15 @@ export function createMcpServer(userId: string, { catalog, cart, checkout, order
       { ...mutation, idempotentHint: true }, async ({ orderId }) => orderResult(await orders.cancel(userId, orderId))),
   };
 
-  const server = new Server({ name: "twiggy-genie", version: "0.3.0" }, { capabilities: { tools: {} } });
+  const allowed = (name: string) => !genie || name === "preview_order" || genie.purpose === "checkout" && name === "place_order";
+  const server = new Server({ name: "twiggy-genie", version: "0.4.0" }, { capabilities: { tools: {} } });
   server.setRequestHandler(ListToolsRequestSchema, () => ({
-    tools: Object.entries(tools).map(([name, { description, annotations, inputSchema, outputSchema }]) =>
+    tools: Object.entries(tools).filter(([name]) => allowed(name)).map(([name, { description, annotations, inputSchema, outputSchema }]) =>
       ({ name, description, annotations, inputSchema, outputSchema })),
   }));
   server.setRequestHandler(CallToolRequestSchema, ({ params }, { signal }) => {
     if (!Object.hasOwn(tools, params.name)) throw new McpError(ErrorCode.InvalidParams, "Unknown tool.");
+    if (!allowed(params.name)) throw new McpError(ErrorCode.InvalidParams, "This tool is outside the credential scope.", { code: "MCP_SCOPE_DENIED" });
     return tools[params.name as ToolName].call(params.arguments ?? {}, signal);
   });
   return server;

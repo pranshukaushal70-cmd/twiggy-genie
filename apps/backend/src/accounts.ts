@@ -9,11 +9,17 @@ import { inTransaction } from "./db.ts";
 import { ApiError } from "./errors.ts";
 import { normalizeAllergens } from "./food-policy.ts";
 import { Prisma } from "./generated/prisma/client.ts";
+import { genieScopeSchema, type GenieScope, type McpIdentity } from "./genie/scope.ts";
 
 const bcryptRounds = 12;
 const tokenLifetimeSeconds = 60 * 60;
 const issuer = "twiggy-genie";
 const audience = "twiggy-genie-api";
+const genieAudience = "twiggy-genie-internal-mcp";
+
+function unauthenticated() {
+  return new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.");
+}
 
 export const profileSelect = {
   id: true, email: true, isEvaluation: true, diet: true, allergens: true, city: true,
@@ -48,8 +54,37 @@ export function createAccounts(db: Database, secret: string) {
     });
   }
 
+  function verify(header: string | undefined, audiences: [string, ...string[]]) {
+    const token = /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/i.exec(header ?? "")?.[1];
+    if (!token || token.length > 2048) throw unauthenticated();
+    let claims: jwt.JwtPayload | string;
+    try {
+      claims = jwt.verify(token, secret, { algorithms: ["HS256"], issuer, audience: audiences });
+    } catch {
+      throw unauthenticated();
+    }
+    if (typeof claims === "string" || typeof claims.aud !== "string" || typeof claims.exp !== "number") {
+      throw unauthenticated();
+    }
+    const subject = userIdSchema.safeParse(claims.sub);
+    if (!subject.success) throw unauthenticated();
+    return { claims, userId: subject.data };
+  }
+
   return {
     issueToken,
+    issueGenieToken(userId: string, genie: GenieScope) {
+      return jwt.sign({ genie }, secret, {
+        algorithm: "HS256", issuer, audience: genieAudience, subject: userId, expiresIn: 60,
+      });
+    },
+    authenticateMcp(header: string | undefined): McpIdentity {
+      const { claims, userId } = verify(header, [audience, genieAudience]);
+      if (claims.aud === audience && claims.genie === undefined) return { userId };
+      const scope = genieScopeSchema.safeParse(claims.genie);
+      if (claims.aud === genieAudience && scope.success) return { userId, genie: scope.data };
+      throw unauthenticated();
+    },
     async createEvaluationToken(input: z.infer<typeof evaluationProfileSchema>) {
       const account = await db.user.create({
         data: {
@@ -65,19 +100,9 @@ export function createAccounts(db: Database, secret: string) {
       return { token: issueToken(account.id) };
     },
     authenticate(header: string | undefined) {
-      const token = /^Bearer ([A-Za-z0-9_.-]+)$/i.exec(header ?? "")?.[1];
-      if (token && token.length <= 2048) {
-        try {
-          const claims = jwt.verify(token, secret, { algorithms: ["HS256"], issuer, audience });
-          if (typeof claims !== "string" && typeof claims.exp === "number") {
-            const subject = userIdSchema.safeParse(claims.sub);
-            if (subject.success) return subject.data;
-          }
-        } catch {
-          // All rejected tokens receive the same public response.
-        }
-      }
-      throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.");
+      const { claims, userId } = verify(header, [audience]);
+      if (claims.genie !== undefined) throw unauthenticated();
+      return userId;
     },
     async signup(input: z.infer<typeof signupSchema>) {
       const passwordHash = await bcrypt.hash(input.password, bcryptRounds);

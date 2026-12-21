@@ -9,18 +9,23 @@ test("canonicalizes allergy aliases and conservatively handles unavailable aller
   expect(normalizeAllergens([" Peanuts ", "tree-nuts", "MILK", "nuts"])).toEqual(["dairy", "peanut", "tree_nut"]);
   expect(allergenConflict(dish, ["almonds"])).toBe("ALLERGEN_CONFLICT");
   expect(allergenConflict(dish, ["sesame"])).toBe("ALLERGEN_DATA_UNAVAILABLE");
+  expect(allergenConflict(dish, ["wheat"])).toBe("ALLERGEN_DATA_UNAVAILABLE");
+  expect(allergenConflict(dish, ["lactose"])).toBe("ALLERGEN_DATA_UNAVAILABLE");
   expect(allergenConflict({ ...dish, allergens: null } as unknown as Pick<Dish, "name" | "vegType" | "jainFriendly" | "allergens">, []))
     .toBe("ALLERGEN_DATA_UNAVAILABLE");
   expect(allergenConflict({ ...dish, name: "Paneer", allergens: [] }, ["milk"])).toBe("ALLERGEN_CONFLICT");
 });
 
 test("checks vegetarian, Jain and eggetarian diets independently", () => {
-  const egg = { ...dish, vegType: "egg" as const, allergens: [] };
+  const egg = { ...dish, vegType: "egg" as const, jainFriendly: false, allergens: [] };
   expect(meetsDiet(dish, "jain")).toBe(true);
   expect(meetsDiet({ ...dish, jainFriendly: false }, "jain")).toBe(false);
   expect(meetsDiet(egg, "veg")).toBe(false);
   expect(meetsDiet(egg, "eggetarian")).toBe(true);
+  expect(meetsDiet({ ...egg, jainFriendly: true }, "eggetarian")).toBe(false);
   expect(meetsDiet({ ...dish, name: "Chettinad Chicken" }, "eggetarian")).toBe(false);
+  expect(meetsDiet({ ...dish, name: "Garlic Upma" }, "jain")).toBe(false);
+  expect(meetsDiet({ ...dish, vegType: undefined } as unknown as typeof dish, "nonveg")).toBe(false);
   expect(allergenConflict(egg, ["eggs"])).toBe("ALLERGEN_CONFLICT");
 });
 

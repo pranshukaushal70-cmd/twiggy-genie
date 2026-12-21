@@ -4,4 +4,6 @@ Codex assisted with the TypeScript workspaces, Prisma catalog import and commerc
 
 The local organizer dataset supplied the restaurant and dish records and all 40 sample intents. They were inspected and kept outside Git. Integration tests use a subset of those records in temporary PostgreSQL schemas. No LLM was used during the MCP tests and no LLM evaluation scores are reported. The actual verification record appears in [project progress](PROGRESS.md).
 
+Phase 4 used Codex to audit deterministic policy, implement the persisted approval and scoped MCP flow, and write adversarial tests. These tests drive real API and MCP endpoints with production guardrails and synthetic identities. Approval state is written by the backend from typed authenticated browser actions. The tests verify this boundary without a model supplying approval.
+
 The operator should independently review the security boundaries and be ready to explain the account-scoped bearer checks, stateless SDK transport, catalog filtering, and atomic checkout during the walkthrough. No human code review is recorded here.
