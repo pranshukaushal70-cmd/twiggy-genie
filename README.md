@@ -27,9 +27,11 @@ Run `npm run dev:web` in a second terminal. The web workspace runs at <http://lo
 | --- | --- |
 | `NODE_ENV` | Backend runtime environment |
 | `PORT` | Express listener port |
+| `HOST` | API bind address, loopback by default |
 | `DATABASE_URL` | PostgreSQL connection string |
 | `JWT_SECRET` | Backend JWT signing secret, minimum 32 characters |
 | `FRONTEND_ORIGIN` | Exact browser origin allowed by backend CORS |
+| `MCP_ALLOWED_ORIGINS` | Optional comma-separated additional browser origins for direct MCP clients |
 | `NEXT_PUBLIC_API_URL` | Public API base URL for frontend integration |
 | `GEMINI_API_KEY`, `GROQ_API_KEY` | Optional during foundation work. Gemini is planned for the agent and Groq for fallback. |
 
@@ -61,6 +63,10 @@ Travel uses straight-line haversine distance, a 1.25 road-distance multiplier, a
 
 The database stores the current status and next transition. The simulation accepts an order after 30 seconds, starts preparation after 90 seconds, sends it out at 60% of the ETA, and marks it delivered at the ETA. Tracking catches up after downtime. Cancellation is available while placed or accepted, up to the start of preparation. Repeating a successful cancellation returns the cancelled order.
 
+## MCP server
+
+Connect to `/mcp` over Streamable HTTP with `Authorization: Bearer <token>`. Use `POST /api/eval/token` for a fresh evaluation account. The [MCP guide](MCP.md) contains the eight tool schemas, token generation, sample calls and Inspector and VS Code setup. See the [architecture](ARCHITECTURE.md) for confirmation lifecycles and the planned Genie approval boundary, and [AI usage](AI_USAGE.md) for the development disclosure.
+
 ## Checks
 
 ```sh
@@ -68,6 +74,7 @@ npm run lint
 npm run typecheck
 npm run test
 npm run test:commerce
+npm run test:mcp
 npm run build
 ```
 

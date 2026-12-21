@@ -12,10 +12,10 @@ function contains(text: string, query: string | undefined) {
   return !query || text.toLowerCase().includes(query.toLowerCase());
 }
 
-function dishCard(dish: Dish, restaurant: Restaurant, account: Account) {
+function dishCard(dish: Dish, restaurant: Restaurant, account: Account, available: boolean) {
   const { id, restaurantId, name, vegType, jainFriendly, spiceLevel, allergens, pricePaise, rating } = dish;
   return {
-    id, restaurantId, name, vegType, jainFriendly, spiceLevel, allergens, pricePaise, rating,
+    id, restaurantId, name, vegType, jainFriendly, spiceLevel, allergens, pricePaise, rating, available,
     delivery: estimateDelivery(restaurant, account, dish.prepMinutes),
   };
 }
@@ -27,15 +27,16 @@ function restaurantCard(restaurant: Restaurant, now: Date) {
 
 function matchedDishes(
   restaurant: Restaurant & { dishes: Dish[] }, account: Account, query: CatalogQuery,
-  term: string | undefined, minRating: number | undefined,
+  term: string | undefined, minRating: number | undefined, available: boolean,
 ) {
+  const allergens = [...account.allergens, ...(query.allergens ?? [])];
   return restaurant.dishes.filter((dish) => (
     contains(dish.name, term) && contains(dish.name, query.dishQuery) &&
     dish.rating >= (minRating ?? 0) && dish.pricePaise >= (query.minPricePaise ?? 0) &&
     dish.pricePaise <= Math.min(query.maxPricePaise ?? Infinity, account.budgetPaise ?? Infinity) &&
     dish.spiceLevel >= (query.minSpice ?? 0) && dish.spiceLevel <= (query.maxSpice ?? 5) &&
-    meetsDiet(dish, account.diet) && (!query.diet || meetsDiet(dish, query.diet)) && !allergenConflict(dish, account.allergens)
-  )).map((dish) => dishCard(dish, restaurant, account)).filter((dish) => dish.delivery.etaMinutes <= (query.maxEtaMinutes ?? Infinity));
+    meetsDiet(dish, account.diet) && (!query.diet || meetsDiet(dish, query.diet)) && !allergenConflict(dish, allergens)
+  )).map((dish) => dishCard(dish, restaurant, account, available)).filter((dish) => dish.delivery.etaMinutes <= (query.maxEtaMinutes ?? Infinity));
 }
 
 function page<T>(items: T[], { offset, limit }: CatalogQuery) {
@@ -51,29 +52,30 @@ export function createCatalog(db: Database, clock: Clock) {
   }
 
   return {
-    async restaurants(userId: string, query: CatalogQuery) {
+    async restaurants(userId: string, query: CatalogQuery, searchDishNames = false) {
       const account = await getAccount(db, userId);
       const now = clock();
       const restaurants = await catalogInCity(account, query);
       const matches = restaurants.flatMap((restaurant) => {
         const card = restaurantCard(restaurant, now);
+        const restaurantMatches = contains(`${restaurant.name} ${restaurant.cuisine}`, query.query);
         if ((query.openOnly && !card.isOpen) || !contains(restaurant.cuisine, query.cuisine) ||
-          !contains(`${restaurant.name} ${restaurant.cuisine}`, query.query) || restaurant.rating < (query.minRating ?? 0)) return [];
-        const dishes = matchedDishes(restaurant, account, query, undefined, undefined);
+          (!restaurantMatches && !searchDishNames) || restaurant.rating < (query.minRating ?? 0)) return [];
+        const dishes = matchedDishes(restaurant, account, query, restaurantMatches ? undefined : query.query, undefined, card.isOpen);
         return dishes.length ? [{ ...card, matchingDishCount: dishes.length, featuredDishes: dishes.slice(0, 3) }] : [];
       });
       return page(matches, query);
     },
-    async menu(userId: string, id: string, query: CatalogQuery) {
+    async menu(userId: string, id: string, query: CatalogQuery, allowOtherCities = false) {
       const account = await getAccount(db, userId);
       const restaurant = await db.restaurant.findUnique({
-        where: { id, city: query.city ?? account.city },
+        where: { id, city: query.city ?? (allowOtherCities ? undefined : account.city) },
         include: { dishes: { orderBy: [{ rating: "desc" }, { id: "asc" }] } },
       });
       if (!restaurant) throw new ApiError(404, "RESTAURANT_NOT_FOUND", "Restaurant not found in the selected city.");
       const card = restaurantCard(restaurant, clock());
       const matches = (query.openOnly && !card.isOpen) || !contains(card.cuisine, query.cuisine)
-        ? [] : matchedDishes(restaurant, account, query, query.query, query.minRating);
+        ? [] : matchedDishes(restaurant, account, query, query.query, query.minRating, card.isOpen);
       return { restaurant: card, ...page(matches, query) };
     },
     async dishes(userId: string, query: CatalogQuery) {
@@ -83,7 +85,7 @@ export function createCatalog(db: Database, clock: Clock) {
       const matches = restaurants.flatMap((restaurant) => {
         const card = restaurantCard(restaurant, now);
         if ((query.openOnly && !card.isOpen) || !contains(card.cuisine, query.cuisine)) return [];
-        return matchedDishes(restaurant, account, query, query.query, query.minRating)
+        return matchedDishes(restaurant, account, query, query.query, query.minRating, card.isOpen)
           .map((dish) => ({ ...dish, restaurant: card }));
       }).sort((a, b) => b.rating - a.rating || a.id.localeCompare(b.id));
       return page(matches, query);

@@ -11,8 +11,8 @@ export class ApiError extends Error {
   }
 }
 
-export function parse<T>(schema: z.ZodType<T>, input: unknown): T {
-  const result = schema.safeParse(input);
+export function parse<T extends z.ZodType>(schema: T, input: unknown): z.output<T> {
+  const result = z.safeParse(schema, input);
   if (!result.success) {
     const fields = [...new Set(result.error.issues.map((issue) => issue.path.join(".") || "request"))];
     throw new ApiError(400, "INVALID_INPUT", `Check the values for ${fields.join(", ")}.`);

@@ -66,7 +66,12 @@ export function cartView(cart: Cart, account: Account, now: Date) {
     quantity, unitPricePaise: dish.pricePaise, lineTotalPaise: dish.pricePaise * quantity,
   }));
   const totalPaise = items.reduce((sum, item) => sum + item.lineTotalPaise, 0);
-  const base = { id: cart.id, version: cart.version, items, totalPaise, currency: "INR" as const };
+  const source = cart.items[0]?.dish.restaurant;
+  const restaurant = source ? { id: source.id, name: source.name, city: source.city } : null;
+  const base = {
+    id: cart.id, version: cart.version, items, restaurant,
+    subtotalPaise: totalPaise, chargesPaise: 0, totalPaise, currency: "INR" as const,
+  };
   try {
     const { delivery } = validateCart(account, cart.items, now);
     return { ...base, delivery, checkoutIssue: null };

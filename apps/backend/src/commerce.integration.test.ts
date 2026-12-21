@@ -1,55 +1,28 @@
-import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
-import { fileURLToPath } from "node:url";
 import jwt from "jsonwebtoken";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { createApp } from "./app.ts";
-import { importCatalog } from "./catalog-import.ts";
-import { readDataset } from "./dataset.ts";
 import { createDatabase, type Database } from "./db.ts";
-import { readEnv } from "./env.ts";
+import { createTestDatabase } from "./test-database.ts";
 
-const schema = `twiggy_test_${randomUUID().replaceAll("-", "")}`;
 const jwtSecret = randomBytes(32).toString("hex");
 const frontendOrigin = "http://localhost:3000";
 const password = "A long test-only phrase";
 const baseTime = new Date("2026-12-21T07:30:00Z").getTime();
-let admin: Database | undefined;
-let schemaCreated = false;
+let testDatabase: Awaited<ReturnType<typeof createTestDatabase>> | undefined;
 let db: Database;
 let connectionString: string;
 let services: ReturnType<typeof createApp>;
 let now: number;
 
 beforeAll(async () => {
-  const url = new URL(process.env.COMMERCE_TEST_DATABASE_URL ?? readEnv().DATABASE_URL);
-  if (!["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)) {
-    throw new Error("Commerce integration tests require a loopback PostgreSQL database.");
-  }
-  admin = createDatabase(url.toString());
-  await admin.$executeRawUnsafe(`CREATE SCHEMA "${schema}"`);
-  schemaCreated = true;
-  url.searchParams.set("schema", schema);
-  connectionString = url.toString();
-  const cli = fileURLToPath(new URL("../../../node_modules/prisma/build/index.js", import.meta.url));
-  const backend = fileURLToPath(new URL("../", import.meta.url));
-  execFileSync(process.execPath, [cli, "migrate", "deploy"], {
-    cwd: backend, env: { ...process.env, DATABASE_URL: connectionString }, stdio: "pipe",
-  });
-  db = createDatabase(connectionString);
-  const dataset = await readDataset(fileURLToPath(new URL("../../../data/twiggy_genie_v1/", import.meta.url)));
-  const ids = new Set(["R001", "R007", "R010", "R013"]);
-  await importCatalog(db, {
-    restaurants: dataset.restaurants.filter(({ id }) => ids.has(id)),
-    dishes: dataset.dishes.filter(({ restaurant_id }) => ids.has(restaurant_id)),
-  });
+  testDatabase = await createTestDatabase(["R001", "R007", "R010", "R013"]);
+  ({ db, connectionString } = testDatabase);
 }, 60_000);
 
 afterAll(async () => {
-  await db?.$disconnect();
-  if (schemaCreated) await admin?.$executeRawUnsafe(`DROP SCHEMA "${schema}" CASCADE`);
-  await admin?.$disconnect();
+  await testDatabase?.close();
 });
 
 beforeEach(() => {

@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import type { z } from "zod";
-import type { loginSchema, ProfileInput, signupSchema } from "./contracts.ts";
+import type { evaluationProfileSchema, loginSchema, ProfileInput, signupSchema } from "./contracts.ts";
 import { userIdSchema } from "./contracts.ts";
 import type { Database } from "./db.ts";
 import { inTransaction } from "./db.ts";
@@ -50,6 +50,20 @@ export function createAccounts(db: Database, secret: string) {
 
   return {
     issueToken,
+    async createEvaluationToken(input: z.infer<typeof evaluationProfileSchema>) {
+      const account = await db.user.create({
+        data: {
+          isEvaluation: true,
+          city: input.city,
+          diet: input.diet,
+          allergens: normalizeAllergens(input.allergens),
+          budgetPaise: Math.round(input.budget * 100),
+          cart: { create: {} },
+        },
+        select: { id: true },
+      });
+      return { token: issueToken(account.id) };
+    },
     authenticate(header: string | undefined) {
       const token = /^Bearer ([A-Za-z0-9_.-]+)$/i.exec(header ?? "")?.[1];
       if (token && token.length <= 2048) {

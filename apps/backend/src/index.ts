@@ -4,8 +4,10 @@ import { readEnv } from "./env.ts";
 
 const env = readEnv();
 const db = createDatabase(env.DATABASE_URL);
-const { app, orders } = createApp({ db, jwtSecret: env.JWT_SECRET, frontendOrigin: env.FRONTEND_ORIGIN });
-const server = app.listen(env.PORT, () => console.info(`Twiggy API listening on port ${env.PORT}`));
+const { app, orders } = createApp({
+  db, jwtSecret: env.JWT_SECRET, frontendOrigin: env.FRONTEND_ORIGIN, mcpAllowedOrigins: env.MCP_ALLOWED_ORIGINS,
+});
+const server = app.listen(env.PORT, env.HOST, () => console.info(`Twiggy API listening on ${env.HOST}:${env.PORT}`));
 
 let runningTick: Promise<void> | undefined;
 const timer = setInterval(() => {

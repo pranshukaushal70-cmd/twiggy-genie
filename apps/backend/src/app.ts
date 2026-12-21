@@ -8,11 +8,12 @@ import { createCart } from "./cart.ts";
 import { createCatalog, type Clock } from "./catalog.ts";
 import { createCheckout } from "./checkout.ts";
 import {
-  acknowledgeSchema, addItemSchema, catalogQuerySchema, dishIdSchema, emptyBodySchema, loginSchema,
+  acknowledgeSchema, addItemSchema, catalogQuerySchema, dishIdSchema, emptyBodySchema, evaluationProfileSchema, loginSchema,
   orderListSchema, placeOrderSchema, profilePatchSchema, restaurantIdSchema, signupSchema, updateItemSchema, userIdSchema,
 } from "./contracts.ts";
 import type { Database } from "./db.ts";
 import { ApiError, parse } from "./errors.ts";
+import { mcpRouter } from "./mcp/http.ts";
 import { createOrders } from "./orders.ts";
 
 function limiter(windowMs: number, limit: number, skipSuccessfulRequests = false) {
@@ -52,6 +53,7 @@ export function createApp(options: {
   db: Database;
   jwtSecret: string;
   frontendOrigin: string;
+  mcpAllowedOrigins?: readonly string[];
   clock?: Clock;
 }) {
   const { db, jwtSecret, frontendOrigin, clock = () => new Date() } = options;
@@ -63,6 +65,8 @@ export function createApp(options: {
   const app = express();
   app.disable("x-powered-by");
   app.use(helmet());
+  app.use("/mcp", mcpRouter(accounts.authenticate, { catalog, cart, checkout, orders },
+    [frontendOrigin, ...(options.mcpAllowedOrigins ?? [])]));
   app.use(cors({ origin: frontendOrigin, allowedHeaders: ["Authorization", "Content-Type"] }));
   app.get("/health", (_request, response) => response.json({ status: "ok" }));
 
@@ -78,6 +82,9 @@ export function createApp(options: {
   });
   api.post("/auth/login", limiter(15 * 60_000, 10, true), async (request, response) => {
     response.json(await accounts.login(parse(loginSchema, request.body)));
+  });
+  api.post("/eval/token", limiter(15 * 60_000, 120), async (request, response) => {
+    response.json(await accounts.createEvaluationToken(parse(evaluationProfileSchema, request.body)));
   });
 
   const authenticate: RequestHandler = (request, response, next) => {
@@ -124,7 +131,8 @@ export function createApp(options: {
   });
   api.post("/cart/confirm-high-value", async (request, response) => {
     const { confirmationId } = parse(acknowledgeSchema, request.body);
-    response.json(await checkout.acknowledgeHighValue(actor(response), confirmationId));
+    const { additionalConfirmationId, expiresAt } = await checkout.acknowledgeHighValue(actor(response), confirmationId);
+    response.json({ additionalConfirmationId, expiresAt });
   });
   api.post("/orders", async (request, response) => {
     const { confirmationId, additionalConfirmationId } = parse(placeOrderSchema, request.body);

@@ -58,7 +58,8 @@ export function createCheckout(db: Database, clock: Clock) {
     },
     async acknowledgeHighValue(userId: string, token: string) {
       return inTransaction(db, async (tx) => {
-        const { confirmation, quote } = await validatedConfirmation(tx, userId, token, clock());
+        const now = clock();
+        const { confirmation, quote, account, cart } = await validatedConfirmation(tx, userId, token, now);
         if (quote.totalPaise <= highValuePaise) {
           throw new ApiError(409, "ADDITIONAL_CONFIRMATION_NOT_REQUIRED", "This order does not require an additional confirmation.");
         }
@@ -66,7 +67,10 @@ export function createCheckout(db: Database, clock: Clock) {
         await tx.confirmation.update({
           where: { idHash: confirmation.idHash }, data: { additionalIdHash: digest(additionalConfirmationId) },
         });
-        return { additionalConfirmationId, expiresAt: confirmation.expiresAt };
+        return {
+          ...cartView(cart, account, now), confirmationId: token, additionalConfirmationId,
+          expiresAt: confirmation.expiresAt, requiresAdditionalConfirmation: true,
+        };
       });
     },
     async place(userId: string, token: string, additionalToken?: string) {

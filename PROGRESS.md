@@ -3,8 +3,8 @@
 | Phase | Deliverable | Status |
 | --- | --- | --- |
 | 1 | Workspaces, environment, PostgreSQL, verified catalog import | Complete |
-| 2 | Account isolation, catalog, ETA, cart, and persisted orders | Complete locally |
-| 3 | Eight Streamable HTTP MCP tools and isolated evaluation tokens | Pending |
+| 2 | Account isolation, catalog, ETA, cart, and persisted orders | Complete |
+| 3 | Eight Streamable HTTP MCP tools and isolated evaluation tokens | Complete locally |
 | 4 | Deterministic policy checks and atomic confirmation consumption | Pending |
 | 5 | Streaming Gemini agent using the MCP tools | Pending |
 | 6 | Responsive storefront, Genie, checkout, and tracking | Pending |
@@ -36,4 +36,12 @@
 - Added one nullable column for the additional high-value confirmation. The existing local database migrated in place and retained 120 restaurants and 3,000 dishes. Prisma reported no schema drift.
 - Seven unit and foundation tests and eleven PostgreSQL integration tests passed. The integration suite exercised cross-user access, diet and allergen policy, closed restaurants, budgets, mismatched prices, order progression after reconnecting, cancellation, racing cart edits, and competing or replayed confirmations.
 - Lint, workspace type checking, and both production builds passed. The built API passed its health and database-backed authentication smoke checks. npm found zero known dependency vulnerabilities.
-- Phase 3 can reuse the same commerce services. Verify the authenticated Round 2 brief before freezing MCP schemas, and keep saved profile constraints authoritative.
+- Phase 3 reused the commerce services and kept saved profile constraints authoritative.
+
+## Phase 3 implementation and verification
+
+- Implemented authenticated stateless Streamable HTTP at `/mcp` using the official MCP SDK 1.32.3, and created a fresh evaluation account and cart per `POST /api/eval/token` call. The supplied brief specified the eight tool names and behavior. The [MCP guide](MCP.md) records the chosen field names, quantity edits, paise and rupee boundaries, confirmation requirements and client setup.
+- Seven unit and foundation tests, eleven Commerce API integration tests and twelve MCP integration tests passed. MCP tests used the official SDK client and a real listening HTTP server with an isolated PostgreSQL schema. They covered initialization, discovery, all tools, transport and argument validation, isolation, deterministic policy, confirmation expiry and replay, concurrent placement and cancellation.
+- A separate smoke run launched the production backend build, minted an evaluation token, negotiated protocol `2025-11-25` and exercised all eight tools via the official SDK. It placed, tracked and cancelled a simulated order. The Inspector setup is documented. Verification used the SDK client.
+- Lint, type checking and both production builds passed. The npm audit reported zero known vulnerabilities. Prisma reported no pending migrations or schema drift. The existing database still had 120 restaurants and 3,000 dishes. Test orders were created only in disposable local schemas.
+- The [planned Genie approval boundary](ARCHITECTURE.md#future-genie-approval-boundary) keeps model output separate from human approval. Phase 3 is ready for Phase 4 review.

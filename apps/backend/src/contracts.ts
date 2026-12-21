@@ -6,14 +6,15 @@ export const dishIdSchema = z.string().regex(/^D\d{4}$/);
 export const restaurantIdSchema = z.string().regex(/^R\d{3}$/);
 export const maxQuantity = 25;
 export const maxPaise = 2_147_483_647;
-const quantity = z.number().int().min(1).max(maxQuantity);
-const paise = z.number().int().min(0).max(maxPaise);
+export const quantitySchema = z.number().int().min(1).max(maxQuantity);
+export const paiseSchema = z.number().int().min(0).max(maxPaise);
+export const allergensSchema = z.array(z.string().trim().min(1).max(64)).max(20);
 
 export const profileSchema = z.strictObject({
   city: citySchema,
   diet: dietSchema.optional(),
-  allergens: z.array(z.string().trim().min(1).max(64)).max(20).optional(),
-  budgetPaise: paise.nullable().optional(),
+  allergens: allergensSchema.optional(),
+  budgetPaise: paiseSchema.nullable().optional(),
   address: z.string().trim().min(1).max(300).nullable().optional(),
   coordinates: z.strictObject({
     latitude: z.number().min(-90).max(90),
@@ -22,6 +23,12 @@ export const profileSchema = z.strictObject({
 });
 export const profilePatchSchema = profileSchema.partial().refine((fields) => Object.keys(fields).length > 0);
 export type ProfileInput = z.infer<typeof profilePatchSchema>;
+export const evaluationProfileSchema = z.strictObject({
+  diet: dietSchema,
+  allergens: allergensSchema,
+  city: citySchema,
+  budget: z.number().min(0).max(maxPaise / 100).multipleOf(0.01),
+});
 
 const password = z.string().min(1).refine((value) => Buffer.byteLength(value, "utf8") <= 72);
 const credentials = { email: z.string().trim().toLowerCase().pipe(z.email().max(254)), password };
@@ -53,10 +60,10 @@ export const catalogQuerySchema = z.strictObject({
   offset: queryInteger(0, 10_000).default(0),
 }).refine((query) => (query.minPricePaise ?? 0) <= (query.maxPricePaise ?? maxPaise) &&
   (query.minSpice ?? 0) <= (query.maxSpice ?? 5));
-export type CatalogQuery = z.infer<typeof catalogQuerySchema>;
+export type CatalogQuery = z.infer<typeof catalogQuerySchema> & { allergens?: string[] };
 
-export const addItemSchema = z.strictObject({ dishId: dishIdSchema, quantity });
-export const updateItemSchema = z.strictObject({ quantity });
+export const addItemSchema = z.strictObject({ dishId: dishIdSchema, quantity: quantitySchema });
+export const updateItemSchema = z.strictObject({ quantity: quantitySchema });
 export const confirmationIdSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export const placeOrderSchema = z.strictObject({
   confirmationId: confirmationIdSchema,

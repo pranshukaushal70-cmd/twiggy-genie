@@ -14,6 +14,7 @@
     "dataset:validate": "node src/seed.ts --validate"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@prisma/adapter-pg": "^7.5.0",
     "@prisma/client": "^7.5.0",
     "@twiggy/shared": "0.1.0",
