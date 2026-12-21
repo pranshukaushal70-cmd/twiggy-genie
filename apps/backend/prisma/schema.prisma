@@ -116,6 +116,7 @@ model Confirmation {
   totalPaise   Int
   expiresAt    DateTime
   consumedAt   DateTime?
+  additionalIdHash String?
   order        Order?
 
   @@index([cartId, cartVersion])

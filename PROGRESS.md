@@ -3,7 +3,7 @@
 | Phase | Deliverable | Status |
 | --- | --- | --- |
 | 1 | Workspaces, environment, PostgreSQL, verified catalog import | Complete |
-| 2 | Account isolation, catalog, ETA, cart, and persisted orders | Pending |
+| 2 | Account isolation, catalog, ETA, cart, and persisted orders | Complete locally |
 | 3 | Eight Streamable HTTP MCP tools and isolated evaluation tokens | Pending |
 | 4 | Deterministic policy checks and atomic confirmation consumption | Pending |
 | 5 | Streaming Gemini agent using the MCP tools | Pending |
@@ -30,8 +30,10 @@
 - Docker Compose reported PostgreSQL healthy. The initial Prisma migration applied successfully. Two consecutive imports completed with 120 restaurants and 3,000 dishes. A SQL query after the second import reported those same counts and 34,300 paise for D0001.
 - The built frontend and API health route each responded with HTTP 200. npm reported zero known vulnerabilities after applying the esbuild and Effect dependency overrides.
 
-## Phase 2 design decisions to verify
+## Phase 2 implementation and verification
 
-- Use one cart per account and integer paise throughout. Persist cart revisions and immutable order-item snapshots. Store digests of confirmation IDs and consume confirmations alongside order creation in a single transaction.
-- Check source availability and opening hours in India Standard Time, including overnight schedules. Document the distance formula, fallback when delivery coordinates are absent, and cancellation policy when implemented.
-- Resolve the exact tool contract before evaluator compatibility testing. Keep profile budget, temporary user-request constraints, and model suggestions distinct at the commerce boundary.
+- Implemented signup, login, authenticated preferences, catalog search and menus, cart edits, confirmed checkout, order history, tracking and cancellation. The README records API routes, pricing, ETA and cancellation assumptions.
+- Added one nullable column for the additional high-value confirmation. The existing local database migrated in place and retained 120 restaurants and 3,000 dishes. Prisma reported no schema drift.
+- Seven unit and foundation tests and eleven PostgreSQL integration tests passed. The integration suite exercised cross-user access, diet and allergen policy, closed restaurants, budgets, mismatched prices, order progression after reconnecting, cancellation, racing cart edits, and competing or replayed confirmations.
+- Lint, workspace type checking, and both production builds passed. The built API passed its health and database-backed authentication smoke checks. npm found zero known dependency vulnerabilities.
+- Phase 3 can reuse the same commerce services. Verify the authenticated Round 2 brief before freezing MCP schemas, and keep saved profile constraints authoritative.

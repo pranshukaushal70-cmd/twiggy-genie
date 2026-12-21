@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { citySchema, datasetAllergenSchema, dietSchema, dishDietSchema } from "@twiggy/shared";
+import { citySchema, datasetAllergenSchema, dietSchema, dishDietSchema, openingHoursSchema } from "@twiggy/shared";
 import { z } from "zod";
 
 const restaurantId = z.string().regex(/^R\d{3}$/);
@@ -18,7 +18,7 @@ const restaurant = z.strictObject({
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
   rating,
-  open_hours: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d-(?:[01]\d|2[0-3]):[0-5]\d$/),
+  open_hours: openingHoursSchema,
   is_open: z.boolean(),
   price_band: z.number().int().min(1).max(4),
 });

@@ -33,11 +33,42 @@ Run `npm run dev:web` in a second terminal. The web workspace runs at <http://lo
 | `NEXT_PUBLIC_API_URL` | Public API base URL for frontend integration |
 | `GEMINI_API_KEY`, `GROQ_API_KEY` | Optional during foundation work. Gemini is planned for the agent and Groq for fallback. |
 
-## Foundation checks
+## Commerce API
+
+Sign up with `POST /api/auth/signup` and a JSON body containing `email`, `password`, and `profile`. Supply at least `profile.city` using one of the dataset's six city names. Login takes `email` and `password` at `POST /api/auth/login`. Both return a one-hour JWT. Send it as `Authorization: Bearer <token>` on commerce requests. New passwords need at least 12 characters and must fit within bcrypt's 72-byte limit. The API uses bcrypt cost 12. [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
+
+| Method and path | Input and behavior |
+| --- | --- |
+| `GET /api/profile`, `PATCH /api/profile` | Read or update the authenticated profile. Editable fields are `city`, `diet`, `allergens`, `address`, `budgetPaise`, and `coordinates` with `latitude` and `longitude`. Use null to clear an address, coordinate pair, or budget. |
+| `GET /api/restaurants` | Search restaurant names and cuisines. Use `dishQuery` to require a matching dish. |
+| `GET /api/restaurants/:id/menu`, `GET /api/dishes` | Search available catalog dishes by name using `query`. |
+| `GET /api/cart` | View the current cart, its revision, and the current checkout eligibility. |
+| `POST /api/cart/items`, `PATCH /api/cart/items/:dishId` | Add with `dishId` and `quantity`, or replace the item's quantity with `quantity`. |
+| `DELETE /api/cart/items/:dishId` | Remove a line from the current cart. |
+| `POST /api/cart/preview` | Validate the cart and return a five-minute `confirmationId`, total, and ETA. |
+| `POST /api/cart/confirm-high-value` | For totals above ₹2,000, send `confirmationId` and `acknowledgeHighValue: true` to obtain the additional confirmation ID. |
+| `POST /api/orders` | Place the order with `confirmationId` and, if required by the preview, `additionalConfirmationId`. |
+| `GET /api/orders`, `GET /api/orders/:id` | List or track the signed-in user's orders. |
+| `POST /api/orders/:id/cancel` | Cancel an eligible order belonging to the signed-in user. |
+
+Catalog query parameters include `city`, `cuisine`, `diet`, `minRating`, `minPricePaise`, `maxPricePaise`, `minSpice`, `maxSpice`, `maxEtaMinutes`, `openOnly`, `limit`, and `offset`. Filters can narrow the saved dietary constraints. Search defaults to the profile city. Ordering requires a restaurant in that city. Catalog output omits untrusted restaurant descriptions. Allergens use the organizer's recorded tags and explicit ingredient names. An unsupported allergy blocks recommendations and checkout because the dataset cannot verify it. The catalog has no cross-contact data.
+
+One cart supports one restaurant and up to 25 servings per dish. All amounts are integer INR paise. Checkout charges the sum of server-side item prices with no simulated fees or payment collection. A saved budget is a hard cap. Update it through the authenticated profile, which invalidates earlier previews. Quantity, price, profile, and opening-hour checks run again at order placement. Confirmation consumption, order creation, and cart clearing commit together.
+
+### Delivery estimates and cancellation
+
+Travel uses straight-line haversine distance, a 1.25 road-distance multiplier, a speed of 24 km/h, and a four-minute handoff allowance. Cart preparation uses the longest individual preparation time because the simulation assumes items are prepared in parallel. ETA is preparation plus travel and does not account for traffic or kitchen queues. Without delivery coordinates, the response labels its approximate city-center fallback as `city_center`. Street addresses are stored as delivery details. No geocoding service is configured. Opening times use India Standard Time and the dataset's availability flag.
+
+The database stores the current status and next transition. The simulation accepts an order after 30 seconds, starts preparation after 90 seconds, sends it out at 60% of the ETA, and marks it delivered at the ETA. Tracking catches up after downtime. Cancellation is available while placed or accepted, up to the start of preparation. Repeating a successful cancellation returns the cancelled order.
+
+## Checks
 
 ```sh
 npm run lint
 npm run typecheck
 npm run test
+npm run test:commerce
 npm run build
 ```
+
+The commerce suite drives the Express routes with Supertest and real PostgreSQL. It imports a subset of the local organizer data into a uniquely named test schema and removes only that schema afterward. It requires a loopback PostgreSQL connection, using `COMMERCE_TEST_DATABASE_URL` when set or the local `DATABASE_URL` otherwise.
