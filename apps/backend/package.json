@@ -1,0 +1,34 @@
+{
+  "name": "@twiggy/backend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.ts",
+    "start": "node dist/index.js",
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --packages=external --alias:@twiggy/shared=../../packages/shared/src/index.ts --outfile=dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "node src/seed.ts",
+    "dataset:validate": "node src/seed.ts --validate"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.5.0",
+    "@prisma/client": "^7.5.0",
+    "@twiggy/shared": "0.1.0",
+    "cors": "^2.8.6",
+    "dotenv": "^17.3.0",
+    "express": "^5.2.0",
+    "helmet": "^8.1.0",
+    "pg": "^8.20.0",
+    "zod": "^4.3.0"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.28.2",
+    "prisma": "^7.5.0"
+  }
+}

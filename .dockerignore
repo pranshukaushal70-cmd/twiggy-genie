@@ -1,0 +1,12 @@
+.git
+**/node_modules
+**/dist
+**/.next
+**/coverage
+**/.env*
+!**/.env.example
+apps/backend/src/generated
+data
+dataset.zip
+playwright-report
+test-results

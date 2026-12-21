@@ -1,0 +1,31 @@
+{
+  "name": "twiggy-genie",
+  "private": true,
+  "version": "0.1.0",
+  "engines": { "node": ">=24 <25" },
+  "workspaces": ["apps/*", "packages/*"],
+  "overrides": {
+    "esbuild": "^0.28.2",
+    "@prisma/config": { "effect": "^3.22.1" }
+  },
+  "scripts": {
+    "dev:web": "npm run dev -w @twiggy/web",
+    "dev:api": "npm run dev -w @twiggy/backend",
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "eslint .",
+    "build": "npm run build --workspaces --if-present",
+    "test": "vitest run",
+    "db:generate": "npm run db:generate -w @twiggy/backend",
+    "db:migrate": "npm run db:migrate -w @twiggy/backend",
+    "db:seed": "npm run db:seed -w @twiggy/backend",
+    "dataset:validate": "npm run dataset:validate -w @twiggy/backend",
+    "postinstall": "npm run db:generate"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "eslint": "^9.39.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.50.0",
+    "vitest": "^4.1.0"
+  }
+}
