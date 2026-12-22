@@ -268,11 +268,12 @@ export default function Workspace({ screen = "genie" }: { screen?: string }) {
           {cart && <p>Subtotal {money(cart.subtotalPaise)} · Charges {money(cart.chargesPaise)} · Total {money(cart.totalPaise)}{cart.delivery && ` · about ${cart.delivery.etaMinutes} min`}</p>}
           {cart && profile?.budgetPaise && <p>Budget: {money(cart.totalPaise)} of {money(profile.budgetPaise)}</p>}
           {!!cart?.items.length && !preview && <button className={button} disabled={busy} onClick={reviewCart}>Review simulated order</button>}
-          {preview && <section className="space-y-2 rounded border p-3">
-            <h2 className="font-semibold">Order preview</h2>
+          {preview && <section aria-labelledby="genie-order-preview" className="space-y-2 rounded border p-3">
+            <h2 id="genie-order-preview" className="font-semibold">Order preview</h2>
             {preview.summary.items.map((item) => <p key={item.dishId}>{item.quantity} × {item.name} · {money(item.lineTotalPaise)}</p>)}
             <p>Total {money(preview.summary.totalPaise)}</p>
             <p>Simulated delivery · {profile?.address || profile?.city}</p><p>Valid until {new Date(preview.summary.expiresAt).toLocaleTimeString()}</p>
+            {preview.summary.requiresAdditionalConfirmation && <p role="status">{extra ? "First approval recorded. Confirm again to place this simulated order." : "This total requires two separate approvals."}</p>}
             {preview.summary.delivery && <p>Estimated delivery in {preview.summary.delivery.etaMinutes} minutes</p>}
             <button className={button} disabled={busy} onClick={approve}>{extra ? "Confirm high-value order " + money(preview.summary.totalPaise) : "Confirm order"}</button>
             <button className="ml-2 underline" disabled={busy} onClick={() => {

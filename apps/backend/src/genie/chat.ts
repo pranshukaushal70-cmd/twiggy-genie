@@ -32,6 +32,8 @@ const instructions = [
   "Use the catalog before making food suggestions. Use precise constraints and do not fabricate facts.",
   "Recommend without editing unless the latest human message requests a cart change. Resolve ordinal references from the ordered options.",
   "Use set for quantity changes and remove to delete a line. For unclear requests ask one short question.",
+  "If a request has no dish, cuisine, concrete constraint, or resolvable reference, ask a specific clarifying question before searching or changing the cart.",
+  "For an explicit order request with a specified dish or delegated choice, search first and add a matching available dish and quantity when the constraints are clear. The application will show the approval preview. If nothing fits, ask what optional constraint the user would like to change.",
   "Never claim an order was submitted. Checkout is handled by the browser after an exact preview.",
 ].join(" ");
 
@@ -272,25 +274,29 @@ export function chatRouter(options: {
         }
       }
       if (checkout) {
-        if (actionError) throw new ApiError(409, "CART_ACTION_INCOMPLETE", actionError);
         cart = await snapshot();
-        if (!cart.items.length) throw new ApiError(409, "EMPTY_CART", "Which dish would you like to order?");
-        await verifyCart(cart.items);
-        signal.throwIfAborted();
-        emit("tool_started", { tool: "preview_order" });
-        const preview = await options.preview(userId, id);
-        if (preview.summary.version !== cart.version || preview.summary.totalPaise !== cart.totalPaise ||
-          JSON.stringify(preview.summary.items) !== JSON.stringify(cart.items)) {
-          await db.genieApproval.updateMany({ where: { id: preview.approvalId, confirmation: { userId } },
-            data: { supersededAt: new Date() } });
-          throw new ApiError(409, "STALE_APPROVAL", "The cart changed during preview. Review it and try again.");
+        if (actionError || !cart.items.length) {
+          answer = actionError || (recommendationCount === 0
+            ? "No dishes match the current filters. Which optional preference would you like to adjust?"
+            : "Which dish would you like to order?");
+        } else {
+          await verifyCart(cart.items);
+          signal.throwIfAborted();
+          emit("tool_started", { tool: "preview_order" });
+          const preview = await options.preview(userId, id);
+          if (preview.summary.version !== cart.version || preview.summary.totalPaise !== cart.totalPaise ||
+            JSON.stringify(preview.summary.items) !== JSON.stringify(cart.items)) {
+            await db.genieApproval.updateMany({ where: { id: preview.approvalId, confirmation: { userId } },
+              data: { supersededAt: new Date() } });
+            throw new ApiError(409, "STALE_APPROVAL", "The cart changed during preview. Review it and try again.");
+          }
+          approvalId = preview.approvalId;
+          events.push({ type: "completed", tool: "preview_order" });
+          emit("tool_completed", { tool: "preview_order" });
+          emit("order_preview", preview);
+          emit("approval_required", { approvalId: preview.approvalId, highValue: preview.summary.requiresAdditionalConfirmation });
+          answer = "Review the order preview and confirm if you want to place it.";
         }
-        approvalId = preview.approvalId;
-        events.push({ type: "completed", tool: "preview_order" });
-        emit("tool_completed", { tool: "preview_order" });
-        emit("order_preview", preview);
-        emit("approval_required", { approvalId: preview.approvalId, highValue: preview.summary.requiresAdditionalConfirmation });
-        answer = "Review the order preview and confirm if you want to place it.";
       } else if (orderStatus) answer = `Order ${orderStatus.orderId} is ${orderStatus.status.toLowerCase().replaceAll("_", " ")}.`;
       else if (actionError) answer = actionError;
       else if (cart) answer = `Your cart has ${cart.items.reduce((sum, item) => sum + item.quantity, 0)} items and totals ₹${(cart.totalPaise / 100).toFixed(2)}.`;

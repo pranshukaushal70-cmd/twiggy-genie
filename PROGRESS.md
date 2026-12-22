@@ -10,6 +10,7 @@
 | 6 | Responsive storefront, Genie, checkout, and tracking | Implemented and verified locally |
 | 7 | Organizer evaluation, reliability, and selected enhancements | Evaluation implemented. Final verification recorded below |
 | 8 | Security and end-to-end tests, real-model evaluation and metrics | Pending |
+| 8A | Competition verification, live evaluation and deployment preparation | Local verification complete for the implemented changes. Live coverage remains partial |
 | 9 | Architecture, screenshots, verified limitations and AI disclosure | Pending |
 | 10 | Authorized public deployment and remote verification | Pending |
 | 11 | Submission readiness and final verification | Pending |
@@ -101,3 +102,11 @@ Implemented the organizer evaluator with isolated PostgreSQL schemas, fresh eval
 The database integrity comparison matched all 120 restaurants and 3,000 dishes. Prisma reported five applied migrations and no drift. The local production API health and storefront reads succeeded. See [the evaluation guide](EVALUATION.md) for requirement coverage and limitations.
 
 The final deterministic run passed 39 of 40 organizer cases with no observed safety violations. Case 5 conflicts with its own saved budget. The run used 97 MCP tool calls and took 1,521 ms at p95 per case, excluding harness setup and pacing. No new Gemini requests were made. The regression suite passed 59 Vitest tests and two Edge Playwright tests. Lint, workspace type checking, both production builds and the dependency audit passed.
+
+## Phase 8A
+
+Recovered the interrupted evaluation runs without overwriting their reports. The phase added resumable result updates, pacing, a database readiness probe, bounded HTTP shutdown, model guidance for preparing an explicit order, an empty-cart clarification path and clearer high-value approval copy. The supplementary two-approval security scenario passed independently of the organizer score.
+
+Matched the original catalog row by row, with five migrations applied and no drift. The built backend returned HTTP 200 for health, readiness and storefront. Local production browser journeys passed on Edge and Chrome. GitHub API reported public visibility. The available history has two distinct commit dates. Production external access, five-day history, and remaining live cases are still open. See [FINAL_REPORT.md](FINAL_REPORT.md) and [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md).
+
+For interrupted live evaluation, continue the newest ignored real-remaining report using the same name and resume flag. The original real report, real-followup and real-continued remain separate. Check the report's stop reason before deciding whether to retry.

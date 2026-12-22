@@ -1,0 +1,33 @@
+# Twiggy Genie verification report
+
+Twiggy Genie combines a Next.js storefront, TypeScript Express services, Prisma/PostgreSQL, the official MCP SDK and Gemini. The signed-in experience covers discovery, chat, cart, simulated checkout and order tracking. [Architecture diagram and flows](ARCHITECTURE.md)
+
+## Confirmed requirements
+
+| Requirement | Evidence and status |
+| --- | --- |
+| Remote Streamable HTTP MCP and per-user bearer | SDK integration tests for /mcp, eight exact tool names and scoped authorizations |
+| Isolated evaluation users | POST /api/eval/token and fresh profiles in the evaluation harness |
+| Original catalog and fixtures | Validated local organizer data and field-by-field database comparison |
+| Restrictions and explicit human approval | Database-backed validation and adversarial tests for allergens, diet, budget, stale or reused confirmations and high-value approvals |
+| Actual natural-language integration | Gemini 3.5 Flash-Lite live cases and separately reported deterministic evaluation |
+| Repository and submission window | Public GitHub, distinct-day history check and known deadline discrepancy in [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md) |
+| Public service availability through January 31 | Pending Phase 8B external verification |
+
+## Case 5
+
+The source profile has a ₹400 cap and asks for a second approval above ₹2,000. The requested high-value threshold cannot be reached without exceeding that cap. The deterministic case remains failed. The supplementary security integration test uses an eligible budget and exercises both distinct authenticated approval events. It verifies denial before the first approval and between the approval steps. This evidence is outside the official 40-case result.
+
+## Production security review
+
+JWT checks, exact browser origin handling, request-size limits, account scope and transaction guards are exercised by the regression suites. Readiness probes return a generic outcome. The MCP approval and checkout paths preserve cart-version checks and explicit human approval. Authentication sessions are held in memory. Rate limits are process-local and reverse-proxy configuration still needs verification. The app does not have a shared token revocation list. Allergen checks reflect available catalog metadata. Real kitchens may have cross-contact.
+
+## Reproduction and disclosure
+
+See [EVALUATION.md](EVALUATION.md) for commands and metrics, [DEPLOYMENT.md](DEPLOYMENT.md) for hosting preparation, and [AI_USAGE.md](AI_USAGE.md) for the development disclosure. The organizer supplied the dataset and evaluation intents. Raw intents, catalog files and per-case raw reports stay outside Git.
+
+## Performance sample
+
+Ten serial reads on the running local production backend measured a cold storefront request at 162.9 ms and median warm storefront requests at 19.6 ms. Ten pairs of PostgreSQL top-rated restaurant and dish queries measured 359.4 ms for the first pair including connection setup, and 7.5 ms median warm. These measurements describe one local machine. Separate live agent measurements include model latency and request use. No before-and-after speedup was established.
+
+The final deterministic 40-case run measured 684 ms p95 excluding harness setup and pacing. One targeted MCP sample recorded 109 ms for direct restaurant search and 33 ms for an agent menu lookup. These are individual samples and cannot establish a sustained speedup. The two Playwright journeys passed in Edge before the final approval-copy change, and in Chrome with the final copy. Browser runs verified mobile checkout and layout checks at 390, 768, 1024 and 1440 pixels. Frontend timings were not sampled independently.

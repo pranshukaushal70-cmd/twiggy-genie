@@ -81,6 +81,15 @@ export function createApp(options: {
     [frontendOrigin, ...(options.mcpAllowedOrigins ?? [])]));
   app.use(cors({ origin: frontendOrigin, allowedHeaders: ["Authorization", "Content-Type"] }));
   app.get("/health", (_request, response) => response.json({ status: "ok" }));
+  app.get("/ready", async (_request, response) => {
+    response.set("Cache-Control", "no-store");
+    try {
+      await db.$queryRaw`SELECT 1`;
+      response.json({ status: "ready" });
+    } catch {
+      response.status(503).json({ status: "unavailable" });
+    }
+  });
 
   const api = express.Router();
   api.use(limiter(60_000, 240));

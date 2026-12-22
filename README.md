@@ -1,5 +1,7 @@
 # Twiggy Genie
 
+See the [verification report](FINAL_REPORT.md), [submission checklist and demo](SUBMISSION_CHECKLIST.md), and [deployment runbook](DEPLOYMENT.md) for the competition handoff.
+
 Run `npm run eval:organizer` for the local organizer evaluation. It uses an isolated PostgreSQL schema and writes JSON and Markdown evidence to the ignored reports directory. See [evaluation instructions and requirement coverage](EVALUATION.md).
 
 Open the storefront at `http://localhost:3000` and the Genie workspace at `/genie`. The landing page lists restaurants and top-rated dishes from the imported database. Sign in to browse menus filtered by your preferences, edit your cart, confirm simulated orders or follow their progress. Direct entry routes include `/restaurants`, `/orders`, `/cart`, `/profile`, `/login` and `/signup`. The browser keeps its access token in memory.

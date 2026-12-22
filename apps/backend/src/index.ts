@@ -26,7 +26,10 @@ timer.unref();
 
 function close() {
   clearInterval(timer);
+  const deadline = setTimeout(() => server.closeAllConnections(), 10000);
+  deadline.unref();
   server.close(async (error) => {
+    clearTimeout(deadline);
     try {
       await runningTick;
       await db.$disconnect();

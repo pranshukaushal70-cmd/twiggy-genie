@@ -1,5 +1,7 @@
 # Genie chat
 
+When a checkout request has an empty cart, Genie asks the user to choose a dish or adjust optional preferences. It shows a checkout approval only after the backend has prepared a valid preview.
+
 Order history uses live updates on the newest page, with older pages available through the authenticated order list. During a cart addition, Genie reuses the just-validated restaurant menu for the rest of that cart check. Provider retries honor Retry-After within the existing turn deadline.
 
 The signed-in workspace includes catalog browsing, order history and a collapsible cart. Browse menus by cuisine or search term. Review the exact total before approving a simulated order. A changed cart needs a new preview. Saved conversations are accessible from the history selector and desktop sidebar. Suggested prompts fill the composer. After an error, edit and send the previous request explicitly to avoid repeating an unintended action.

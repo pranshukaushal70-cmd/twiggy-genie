@@ -32,6 +32,8 @@ External MCP clients retain the eight public schemas and are responsible for obt
 
 ## Verification and limitations
 
+/ready reports PostgreSQL availability without connection details. Production verification still needs an external HTTPS environment, its trusted proxy configuration, and a check of effective per-client rate limits. See [FINAL_REPORT.md](FINAL_REPORT.md).
+
 The organizer runner uses disposable PostgreSQL schemas and evaluates explicit confirmation before placement. Agent tool errors and successful responses are parsed against their respective schemas after the MCP call. This preserves backend denial reasons even when tools have already been discovered.
 
 The public storefront projection exposes catalog names, ratings, cities, cuisines and dish prices. Personalized eligibility and mutations require the bearer-authenticated API. Order streams allow one connection per account and 32 per process. Browser chat formatting supports bold and inline code through React text elements. Catalog and model text are never inserted as raw HTML.

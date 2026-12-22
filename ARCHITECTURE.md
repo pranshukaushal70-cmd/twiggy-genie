@@ -1,5 +1,7 @@
 # Twiggy Genie architecture
 
+Production probes can use /health for process liveness and /ready for PostgreSQL connectivity. The API drains open HTTP connections on shutdown, then closes remaining connections after ten seconds.
+
 The organizer evaluator starts the actual Express application on loopback, imports the catalog into an isolated schema and acquires a fresh evaluation token for each original intent. The fixture and optional Gemini mode use the same agent and MCP transport. See [evaluation design and limits](EVALUATION.md).
 
 ```mermaid

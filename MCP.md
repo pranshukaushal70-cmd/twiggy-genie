@@ -1,5 +1,7 @@
 # Twiggy Genie MCP
 
+For a production setup, connect directly to the HTTPS backend origin at /mcp. Verify stream handling and origin configuration using the [deployment runbook](DEPLOYMENT.md).
+
 The organizer runner validates discovery and calls over Streamable HTTP using the official SDK. It records typed successes and structured tool denials. See [evaluation commands](EVALUATION.md).
 
 Run the API with `npm run dev:api` after setting up PostgreSQL and importing the organizer catalog. The local endpoint is `http://127.0.0.1:4000/mcp`. Remote deployments should use HTTPS. Twiggy uses the official TypeScript SDK v1 and stateless Streamable HTTP with JSON responses. `POST` carries initialization, notifications and JSON-RPC requests. Authenticated `GET` and `DELETE` return HTTP 405. Each protocol request needs `Authorization: Bearer <token>`. Requests with a session ID or batch body are rejected. The SDK negotiates the protocol version. [SDK server guide](https://ts.sdk.modelcontextprotocol.io/server) · [Streamable HTTP specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)

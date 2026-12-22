@@ -14,6 +14,10 @@ let testDatabase: Awaited<ReturnType<typeof createTestDatabase>> | undefined;
 let db: Database;
 let connectionString: string;
 let services: ReturnType<typeof createApp>;
+
+test("database readiness reports ready without exposing connection details", async () => {
+  await request(services.app).get("/ready").expect("Cache-Control","no-store").expect(200,{status:"ready"});
+});
 let now: number;
 
 beforeAll(async () => {

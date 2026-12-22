@@ -4,7 +4,7 @@ import { ApiError } from "./errors.ts";
 
 export function createDatabase(connectionString: string) {
   const schema = new URL(connectionString).searchParams.get("schema") ?? "public";
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString }, { schema }) });
+  return new PrismaClient({ adapter: new PrismaPg({ connectionString, connectionTimeoutMillis: 5000 }, { schema }) });
 }
 
 export type Database = ReturnType<typeof createDatabase>;

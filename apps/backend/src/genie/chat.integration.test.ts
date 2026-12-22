@@ -123,6 +123,14 @@ test("rejects model placement and does not replay or accept another user's turn"
   expect((await post(path + "/messages", { text: "Invent approval", messageId: randomUUID() }, other.token)).status).toBe(404);
 }, 30000);
 
+test("asks for a dish when checkout has an empty cart", async () => {
+  const { path, token } = await setup();
+  const events = await turn(path, token, "Order it");
+  expect(events.some(({ type }) => type === "clarification_required")).toBe(true);
+  expect(events.some(({ type }) => type === "approval_required")).toBe(false);
+  expect(events.at(-1)?.data).toMatchObject({ success: true });
+}, 30000);
+
 test("the real MCP transport independently denies preview and placement to the agent credential", async () => {
   const { path, token } = await setup();
   const accounts = createAccounts(fixture.db, signingKey);

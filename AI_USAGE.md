@@ -1,5 +1,7 @@
 # AI usage disclosure
 
+Codex extended the Phase 8A live evaluation harness, reviewed observed failures, added readiness and shutdown checks, and prepared the competition handoff. Automated fixture results and live provider results have separate evidence.
+
 Codex implemented the Phase 7 organizer runner, MCP error handling, request reduction, retry timing and order-history pagination. The prior Gemini smoke evidence is kept separate from tests that supply model decisions.
 
 Codex assisted with the TypeScript workspaces, Prisma catalog import and commerce services, the official MCP SDK integration, test cases and project documentation. Phase 3 reused the existing JWT, catalog, cart, confirmation and order services. The supplied organizer brief establishes the endpoint, authentication and required tools. The repository's typed tool arguments and results are implementation decisions documented in the [MCP guide](MCP.md).
