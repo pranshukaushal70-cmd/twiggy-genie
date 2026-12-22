@@ -158,7 +158,9 @@ export function chatRouter(options: {
         emit("tool_started", { tool: name });
         events.push({ type: "started", tool: name });
         try {
-          const result = await client!.callTool({ name, arguments: args }, CallToolResultSchema, { signal, timeout: 7000 });
+          // The SDK applies discovered success schemas even to structured tool errors.
+          const result = await client!.request({ method: "tools/call", params: { name, arguments: args } },
+            CallToolResultSchema, { signal, timeout: 7000 });
           if (result.isError) {
             const failure = toolErrorSchema.parse(result.structuredContent).error;
             throw new ApiError(409, failure.code, failure.message);
@@ -175,13 +177,15 @@ export function chatRouter(options: {
         }
       }
       const snapshot = async () => toolContracts.view_cart.output.parse(await run("view_cart", {}));
-      async function verifyCart(items: Cart["items"]) {
+      type Menu = ReturnType<typeof toolContracts.get_menu.output.parse>;
+      async function verifyCart(items: Cart["items"], checkedMenu?: Menu) {
         if (state.budget !== undefined && items.reduce((sum, item) => sum + item.lineTotalPaise, 0) > state.budget) {
           throw new ApiError(409, "TURN_BUDGET", "The cart exceeds the budget you requested.");
         }
         if (!state.diet && !state.eta && !state.allergens.length) return;
         for (const restaurantId of new Set(items.map((item) => item.restaurantId))) {
-          const menu = toolContracts.get_menu.output.parse(await run("get_menu", allowedFilters({ restaurantId, limit: 50 })));
+          const menu = checkedMenu?.restaurant.id === restaurantId ? checkedMenu :
+            toolContracts.get_menu.output.parse(await run("get_menu", allowedFilters({ restaurantId, limit: 50 })));
           if (items.some((item) => item.restaurantId === restaurantId && !menu.items.some((dish) => dish.id === item.dishId))) {
             throw new ApiError(409, "TURN_CONSTRAINTS", "The cart does not satisfy your current food or delivery constraints.");
           }
@@ -229,7 +233,7 @@ export function chatRouter(options: {
                 await verifyCart([...current.items.filter((item) => item.dishId !== edit.dishId), {
                   dishId: dish.id, restaurantId: dish.restaurantId, name: dish.name, quantity,
                   unitPricePaise: dish.pricePaise, lineTotalPaise: dish.pricePaise * quantity,
-                }]);
+                }], menu);
               }
             }
             if (name === "cancel_order" || name === "track_order") {

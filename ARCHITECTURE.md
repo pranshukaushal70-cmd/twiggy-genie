@@ -1,5 +1,7 @@
 # Twiggy Genie architecture
 
+The organizer evaluator starts the actual Express application on loopback, imports the catalog into an isolated schema and acquires a fresh evaluation token for each original intent. The fixture and optional Gemini mode use the same agent and MCP transport. See [evaluation design and limits](EVALUATION.md).
+
 ```mermaid
 flowchart LR
     External["External MCP client"] -->|"Bearer JWT, Streamable HTTP"| MCP["Express /mcp and MCP SDK"]

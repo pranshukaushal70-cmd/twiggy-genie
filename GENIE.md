@@ -1,5 +1,7 @@
 # Genie chat
 
+Order history uses live updates on the newest page, with older pages available through the authenticated order list. During a cart addition, Genie reuses the just-validated restaurant menu for the rest of that cart check. Provider retries honor Retry-After within the existing turn deadline.
+
 The signed-in workspace includes catalog browsing, order history and a collapsible cart. Browse menus by cuisine or search term. Review the exact total before approving a simulated order. A changed cart needs a new preview. Saved conversations are accessible from the history selector and desktop sidebar. Suggested prompts fill the composer. After an error, edit and send the previous request explicitly to avoid repeating an unintended action.
 
 Run the API and web workspaces with `npm run dev:api` and `npm run dev:web`, then open `http://localhost:3000/genie`. Sign in with an existing account or use the local signup form. Configure `GEMINI_API_KEY` in the backend environment using an AI Studio project on the Free tier. Set `GENIE_MODEL=gemini-3.5-flash-lite` in an existing `.env` to replace the deprecated `gemini-2.5-flash` setting. New configurations use Gemini 3.5 Flash-Lite by default. Availability depends on the project and region. The runtime uses the configured model for each request. [Google's model migration notice](https://aistudio.google.com/docs/models/gemini-2.5-flash) · [Gemini 3.5 Flash-Lite pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite)

@@ -33,6 +33,15 @@ const options = { GEMINI_API_KEY: "test-fixture", GENIE_MODEL: "gemini-3.5-flash
   GENIE_MAX_RETRIES: 2, GENIE_MAX_OUTPUT_TOKENS: 128 };
 const request = { instructions: "Test fixture", messages: [{ role: "user" as const, content: "Hello" }], tools: {} };
 
+test("does not retry before a Retry-After that exceeds the provider deadline", async () => {
+  const fetcher = vi.fn<typeof fetch>(async () => Response.json(
+    {error:{code:429,status:"RESOURCE_EXHAUSTED",message:"Quota exceeded"}},
+    {status:429,headers:{"Retry-After":"120"}},
+  ));
+  await expect(createGeminiProvider(options,fetcher).generate(request)).rejects.toMatchObject({code:"PROVIDER_RATE_LIMITED"});
+  expect(fetcher).toHaveBeenCalledOnce();
+});
+
 test.each([
   [400, "API_KEY_INVALID", "PROVIDER_ACCESS_DENIED", 1],
   [404, "NOT_FOUND", "PROVIDER_MODEL_UNAVAILABLE", 1],

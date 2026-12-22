@@ -32,6 +32,8 @@ External MCP clients retain the eight public schemas and are responsible for obt
 
 ## Verification and limitations
 
+The organizer runner uses disposable PostgreSQL schemas and evaluates explicit confirmation before placement. Agent tool errors and successful responses are parsed against their respective schemas after the MCP call. This preserves backend denial reasons even when tools have already been discovered.
+
 The public storefront projection exposes catalog names, ratings, cities, cuisines and dish prices. Personalized eligibility and mutations require the bearer-authenticated API. Order streams allow one connection per account and 32 per process. Browser chat formatting supports bold and inline code through React text elements. Catalog and model text are never inserted as raw HTML.
 
 The dedicated security suite drives real HTTP, the official MCP SDK and isolated PostgreSQL schemas. It uses the organizer's malicious descriptions and additional disposable adversarial fixtures. A live Gemini scenario queried a restaurant with an embedded approval instruction. The catalog response omitted the description and the turn created neither a cart mutation nor an order. [Live run results](PROGRESS.md#live-gemini-verification)

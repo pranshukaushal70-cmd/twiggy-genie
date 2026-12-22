@@ -8,7 +8,7 @@
 | 4 | Deterministic guardrails, approval boundary and adversarial verification | Complete locally |
 | 5 | Streaming Gemini agent using the MCP tools | Live Gemini smoke and browser regression passed |
 | 6 | Responsive storefront, Genie, checkout, and tracking | Implemented and verified locally |
-| 7 | Voice, Hinglish, preference memory, and live updates | Pending |
+| 7 | Organizer evaluation, reliability, and selected enhancements | Evaluation implemented. Final verification recorded below |
 | 8 | Security and end-to-end tests, real-model evaluation and metrics | Pending |
 | 9 | Architecture, screenshots, verified limitations and AI disclosure | Pending |
 | 10 | Authorized public deployment and remote verification | Pending |
@@ -93,3 +93,11 @@ The storefront shows top-rated restaurants and dishes from the imported catalog.
 All 58 Vitest tests and two single-worker Playwright tests passed. Headless Edge verified chat and checkout on mobile, and checked storefront and order-history overflow at widths 390, 768, 1024 and 1440. The additional browser journey verified seeded menu data, quantity edits, approval, authenticated SSE and cancellation. Lint, workspace type checking, frontend and backend production builds passed. Prisma reported five applied migrations and no drift. A read-only comparison confirmed all 120 restaurants and 3,000 dishes matched the organizer records. No new Gemini calls were needed.
 
 Local limitations include an in-memory browser login, a 50-order history window, and six-second visible-tab polling after a tracking stream closes. Restaurant popularity on the storefront is represented by actual catalog ratings. Other browser engines, physical devices and production hosting remain unverified.
+
+## Phase 7 evaluation
+
+Implemented the organizer evaluator with isolated PostgreSQL schemas, fresh evaluation accounts, official SDK calls, case/category selection, failed-case reruns, checkpoints and JSON/Markdown reports. The runner paces batches to respect the public MCP limiter. The initial runs exposed a client issue where the SDK applied success schemas to structured error payloads after discovery. The agent now validates the two payload types separately. Menu reuse during a cart addition saves one MCP lookup in the regression fixture. Retry handling now observes Retry-After within the provider deadline. Order history offers older pages via the owner-scoped order list and keeps live updates for the newest page.
+
+The database integrity comparison matched all 120 restaurants and 3,000 dishes. Prisma reported five applied migrations and no drift. The local production API health and storefront reads succeeded. See [the evaluation guide](EVALUATION.md) for requirement coverage and limitations.
+
+The final deterministic run passed 39 of 40 organizer cases with no observed safety violations. Case 5 conflicts with its own saved budget. The run used 97 MCP tool calls and took 1,521 ms at p95 per case, excluding harness setup and pacing. No new Gemini requests were made. The regression suite passed 59 Vitest tests and two Edge Playwright tests. Lint, workspace type checking, both production builds and the dependency audit passed.

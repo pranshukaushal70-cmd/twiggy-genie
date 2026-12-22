@@ -92,6 +92,7 @@ test("streams scoped MCP results, retains the requested budget and places only a
   expect(search.at(-1)?.data).toMatchObject({ success: true, model: "deterministic-test-fixture", inputTokens: 20 });
   const edited = await turn(path, token, "Add D0001");
   expect(edited.find(({ type }) => type === "cart_updated")?.data.totalPaise).toBe(34300);
+  expect(edited.filter(({ type, data }) => type === "tool_started" && data.tool === "get_menu")).toHaveLength(1);
   const blocked = await turn(path, token, "Make it two");
   expect(blocked.some(({ data }) => data.text?.includes("budget"))).toBe(true);
   const checkout = await turn(path, token, "Order it");

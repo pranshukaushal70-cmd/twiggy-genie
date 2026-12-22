@@ -1,5 +1,7 @@
 # AI usage disclosure
 
+Codex implemented the Phase 7 organizer runner, MCP error handling, request reduction, retry timing and order-history pagination. The prior Gemini smoke evidence is kept separate from tests that supply model decisions.
+
 Codex assisted with the TypeScript workspaces, Prisma catalog import and commerce services, the official MCP SDK integration, test cases and project documentation. Phase 3 reused the existing JWT, catalog, cart, confirmation and order services. The supplied organizer brief establishes the endpoint, authentication and required tools. The repository's typed tool arguments and results are implementation decisions documented in the [MCP guide](MCP.md).
 
 The local organizer dataset supplied the restaurant and dish records and all 40 sample intents. They were inspected and kept outside Git. Integration tests use a subset of those records in temporary PostgreSQL schemas. No LLM was used during the MCP tests and no LLM evaluation scores are reported. The actual verification record appears in [project progress](PROGRESS.md).

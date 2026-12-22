@@ -9,11 +9,14 @@ type Order = { id: string; status: string; restaurant: Venue; totalPaise: number
 type Props = { token: string; pane: "browse" | "orders"; busy: boolean; add: (id: string) => void };
 const url = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 const stages = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"];
+const pageSize = 50;
 export default function Storefront({ token, pane, busy, add }: Props) {
   const [venues, setVenues] = useState<Venue[]>([]);
   const [venue, setVenue] = useState<Venue>();
   const [menu, setMenu] = useState<Food[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [orderPage, setOrderPage] = useState(0);
+  const [orderTotal, setOrderTotal] = useState(0);
   const [term, setTerm] = useState("");
   const [cuisine, setCuisine] = useState("");
   const [error, setError] = useState("");
@@ -21,14 +24,16 @@ export default function Storefront({ token, pane, busy, add }: Props) {
   const [revision, refresh] = useState(0);
   useEffect(() => {
     const abort = new AbortController();
-    const path = pane === "orders" ? "/orders?limit=50" : venue ? "/restaurants/" + venue.id + "/menu?limit=50" : "/restaurants?limit=50";
+    const path = pane === "orders" ? "/orders?limit=" + pageSize + "&offset=" + orderPage * pageSize :
+      venue ? "/restaurants/" + venue.id + "/menu?limit=50" : "/restaurants?limit=50";
     async function load() {
       try {
         const response = await fetch(url + "/api" + path, { headers: { Authorization: "Bearer " + token }, signal: abort.signal });
         if (!response.ok) throw new Error("Could not load this view.");
         const data = await response.json();
         if (abort.signal.aborted) return;
-        if (pane === "orders") setOrders(data.items); else if (venue) setMenu(data.items); else setVenues(data.items);
+        if (pane === "orders") { setOrders(data.items); setOrderTotal(data.total); }
+        else if (venue) setMenu(data.items); else setVenues(data.items);
         setError("");
       } catch (cause) { if (!abort.signal.aborted) setError((cause as Error).message); }
       finally { if (!abort.signal.aborted) setLoading(false); }
@@ -46,16 +51,19 @@ export default function Storefront({ token, pane, busy, add }: Props) {
           let boundary: number;
           while ((boundary = buffer.indexOf("\n\n")) >= 0) {
             const frame = buffer.slice(0,boundary); buffer = buffer.slice(boundary+2);
-            if (frame.startsWith("data: ") && !abort.signal.aborted) { setOrders(JSON.parse(frame.slice(6)).items); setLoading(false); }
+            if (frame.startsWith("data: ") && !abort.signal.aborted) {
+              const data = JSON.parse(frame.slice(6));
+              setOrders(data.items); setOrderTotal(data.total); setLoading(false);
+            }
           }
         }
       } catch { /* Authenticated polling also works behind buffering proxies. */ }
       if (!abort.signal.aborted) { void load(); timer = setInterval(() => { if (!document.hidden) void load(); }, 6000); }
     }
     setLoading(true);
-    if (pane === "orders") void track(); else void load();
+    if (pane === "orders" && orderPage === 0) void track(); else void load();
     return () => { abort.abort(); clearInterval(timer); };
-  }, [pane, token, venue, revision]);
+  }, [pane, token, venue, revision, orderPage]);
   async function cancel(id: string) {
     if (!window.confirm("Cancel this simulated order?")) return;
     try { const response = await fetch(url + "/api/orders/" + id + "/cancel", { method: "POST", headers: { Authorization: "Bearer " + token } });
@@ -81,5 +89,10 @@ export default function Storefront({ token, pane, busy, add }: Props) {
       <p>₹{d.pricePaise / 100} · about {d.delivery.etaMinutes} min</p><button disabled={busy || !d.available} onClick={() => add(d.id)}>{d.available ? "Add to cart" : "Closed"}</button></article>) :
       visibleVenues.map(v => <article key={v.id}><small>{v.isOpen ? "Open" : "Closed"} · ★ {v.rating}</small><h3>{v.name}</h3><p>{v.cuisine}</p><button onClick={() => { setVenue(v); setTerm(""); }}>View menu</button></article>)}
       {!(venue ? visibleDishes : visibleVenues).length && <p>No matches for these preferences.</p>}</div>}
+    {pane === "orders" && !loading && orderTotal > pageSize && <nav aria-label="Order history pages" className="filters">
+      <button disabled={orderPage===0} onClick={()=>setOrderPage(page=>page-1)}>Newer orders</button>
+      <span aria-live="polite">Page {orderPage+1} of {Math.ceil(orderTotal/pageSize)}</span>
+      <button disabled={(orderPage+1)*pageSize>=orderTotal} onClick={()=>setOrderPage(page=>page+1)}>Older orders</button>
+    </nav>}
   </section>;
 }

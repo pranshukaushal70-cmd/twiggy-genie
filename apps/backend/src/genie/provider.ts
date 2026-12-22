@@ -26,6 +26,7 @@ export function createGeminiProvider(options: ProviderOptions, fetcher?: typeof 
       const timeout = AbortSignal.timeout(options.GENIE_TIMEOUT_MS);
       const abortSignal = request.signal ? AbortSignal.any([request.signal, timeout]) : timeout;
       const started = performance.now();
+      const deadline = Date.now() + options.GENIE_TIMEOUT_MS;
       let retries = 0;
       try {
         const invoke = () => generateText({
@@ -45,7 +46,13 @@ export function createGeminiProvider(options: ProviderOptions, fetcher?: typeof 
           } catch (error) {
             const status = APICallError.isInstance(error) ? error.statusCode : undefined;
             if (retries >= options.GENIE_MAX_RETRIES || (status !== 429 && status !== 503)) throw error;
-            await delay(250 * 2 ** retries + Math.floor(Math.random() * 150), undefined, { signal: abortSignal });
+            const retryAfter = APICallError.isInstance(error) ? error.responseHeaders?.["retry-after"] : undefined;
+            const seconds = retryAfter?.trim() && Number(retryAfter);
+            const serverDelay = typeof seconds === "number" && Number.isFinite(seconds)
+              ? Math.max(0, seconds * 1000) : Math.max(0, Date.parse(retryAfter ?? "") - Date.now()) || 0;
+            const wait = Math.max(serverDelay, 250 * 2 ** retries + Math.floor(Math.random() * 150));
+            if (Date.now() + wait >= deadline) throw error;
+            await delay(wait, undefined, { signal: abortSignal });
             retries++;
           }
         }
