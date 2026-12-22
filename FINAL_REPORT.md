@@ -42,3 +42,5 @@ The final deterministic 40-case run measured 684 ms p95 excluding harness setup 
 ## Phase 8A+ verification
 
 The agent now handles narrow order and clarification patterns using the existing MCP policies. It reuses catalog results to finish straightforward discovery early and distinguishes the turn deadline from a disconnected browser. Phase 8A+ passed 63 Vitest tests and two distinct Playwright tests, each run in Edge and Chrome. The matched-cohort comparison and fresh run are recorded in [EVALUATION.md](EVALUATION.md).
+
+The fresh run passed 37 of 40, with zero observed safety violations and 16.88-second end-to-end p95. Remaining failures are the ₹400 budget conflict and two cities without the requested dish. The model and agent did not substitute a different dish to produce an approval preview. The 90% accuracy target was met. External hosting, the five-day commit history condition and the authenticated organizer brief are still open.

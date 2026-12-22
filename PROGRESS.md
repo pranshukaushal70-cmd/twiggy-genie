@@ -114,3 +114,5 @@ The final checkpoint reached all 40 organizer IDs. The combined live score is 23
 ## Phase 8A+
 
 Implemented compact intent routes, short-reference clarification, existing allergen-policy refusals and early completion of grounded read-only discovery. The targeted rerun recovered 14 of the 17 original failures without changing assertions. The deterministic evaluation remained 39/40. All 65 distinct automated tests passed, including both browser journeys in Edge and Chrome. The final live checkpoint is stored locally as 8ap-fresh. See [AGENT_FAILURES.md](AGENT_FAILURES.md) for remaining data gaps.
+
+The fresh 40-case evaluation passed 37/40 with zero observed safety violations after resuming the same version for cases 38–40. The initial 40-request batch is preserved as 8ap-fresh-first. The final checkpoint is 8ap-fresh. Together they used 42 Gemini requests. The final p95 was 16.88 seconds. Failures 5, 15 and 29 remain documented. The local production smoke, all five migrations, exact catalog comparison, dependency audit and secret scans passed.
