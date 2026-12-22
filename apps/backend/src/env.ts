@@ -19,6 +19,15 @@ const schema = z.object({
     .pipe(z.array(origin).max(20)),
   GEMINI_API_KEY: z.string().min(1).optional(),
   GROQ_API_KEY: z.string().min(1).optional(),
+  GENIE_PROVIDER: z.enum(["gemini"]).default("gemini"),
+  GENIE_MODEL: z.string().trim().min(1).max(100).default("gemini-2.5-flash"),
+  GENIE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(30000),
+  GENIE_MAX_RETRIES: z.coerce.number().int().min(0).max(3).default(2),
+  GENIE_MAX_ITERATIONS: z.coerce.number().int().min(1).max(12).default(6),
+  GENIE_MAX_TOOL_CALLS: z.coerce.number().int().min(1).max(24).default(12),
+  GENIE_MAX_CONCURRENT_TURNS: z.coerce.number().int().min(1).max(16).default(8),
+  GENIE_CONTEXT_MESSAGES: z.coerce.number().int().min(2).max(24).default(12),
+  GENIE_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(128).max(4096).default(1024),
 });
 
 export function readEnv(input: NodeJS.ProcessEnv = process.env) {

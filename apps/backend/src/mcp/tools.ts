@@ -6,7 +6,7 @@ import type { createCart } from "../cart.ts";
 import type { createCatalog } from "../catalog.ts";
 import type { createCheckout } from "../checkout.ts";
 import { ApiError, parse } from "../errors.ts";
-import type { McpIdentity } from "../genie/scope.ts";
+import { agentTools, type McpIdentity } from "../genie/scope.ts";
 import type { createOrders, orderView } from "../orders.ts";
 import { toolContracts, toolErrorSchema, type ToolName } from "./contracts.ts";
 
@@ -91,7 +91,7 @@ export function createMcpServer({ userId, genie }: McpIdentity, { catalog, cart,
       "Validate the cart and return a short-lived confirmation. For a high-value order, repeat with its confirmationId and acknowledgeHighValue only after separate human approval.",
       { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
       async ({ confirmationId, acknowledgeHighValue }) => {
-        if (genie && (genie.purpose === "checkout") !== Boolean(acknowledgeHighValue)) {
+        if (genie?.purpose === "agent" || genie && (genie.purpose === "checkout") !== Boolean(acknowledgeHighValue)) {
           throw new ApiError(403, "MCP_SCOPE_DENIED", "This credential cannot perform that preview action.");
         }
         const quote = confirmationId && acknowledgeHighValue
@@ -102,7 +102,7 @@ export function createMcpServer({ userId, genie }: McpIdentity, { catalog, cart,
     place_order: tool(toolContracts.place_order,
       "Place the exact previewed cart only after the human has approved it. A high-value order also needs its additional confirmation ID.",
       mutation, async ({ confirmationId, additionalConfirmationId }) =>
-        orderResult(await checkout.place(userId, confirmationId, additionalConfirmationId, genie))),
+        orderResult(await checkout.place(userId, confirmationId, additionalConfirmationId, genie?.purpose === "checkout" ? genie : undefined))),
     track_order: tool(toolContracts.track_order,
       "Read the current status, timestamps and delivery estimate for one of your orders.",
       { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
@@ -112,7 +112,11 @@ export function createMcpServer({ userId, genie }: McpIdentity, { catalog, cart,
       { ...mutation, idempotentHint: true }, async ({ orderId }) => orderResult(await orders.cancel(userId, orderId))),
   };
 
-  const allowed = (name: string) => !genie || name === "preview_order" || genie.purpose === "checkout" && name === "place_order";
+  const allowed = (name: string) => {
+    if (!genie) return true;
+    if (genie.purpose === "agent") return agentTools.some((toolName) => toolName === name);
+    return name === "preview_order" || genie.purpose === "checkout" && name === "place_order";
+  };
   const server = new Server({ name: "twiggy-genie", version: "0.4.0" }, { capabilities: { tools: {} } });
   server.setRequestHandler(ListToolsRequestSchema, () => ({
     tools: Object.entries(tools).filter(([name]) => allowed(name)).map(([name, { description, annotations, inputSchema, outputSchema }]) =>

@@ -20,6 +20,8 @@ The REST and MCP controls follow the applicable request validation and authoriza
 
 ## Confirmation and Genie approval
 
+The chat executor uses an agent-specific MCP credential and validates model arguments against the public tool contracts. Placement and approval are outside that credential's scope. The browser handles approval separately. Conversation reads and writes require the owner, and tool traces exclude credentials and raw provider responses.
+
 New confirmations bind the current ordering context as well as the cart snapshot. This catches changes to delivery details, preparation time or dish metadata made outside normal cart edits. Older confirmations can complete only within their original five-minute lifetime under their existing snapshot and policy checks.
 
 The trusted backend calls the same MCP preview tool with a preview-only credential. That transaction creates a pending Genie approval linked to the user-bound confirmation and conversation. The browser receives the exact summary and an opaque approval challenge. It submits a typed event with the challenge, displayed cart version and total using its ordinary account JWT and configured frontend Origin. A newer preview in the same conversation supersedes the earlier approval. A cart edit, stale quote or expiry blocks placement.

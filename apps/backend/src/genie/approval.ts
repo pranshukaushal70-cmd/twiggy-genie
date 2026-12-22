@@ -7,6 +7,7 @@ import type { createAccounts } from "../accounts.ts";
 import type { createCheckout } from "../checkout.ts";
 import { confirmationIdSchema, emptyBodySchema, paiseSchema, userIdSchema } from "../contracts.ts";
 import { ApiError, parse } from "../errors.ts";
+import type { Database } from "../db.ts";
 import { connectTwiggyMcp } from "../mcp/client.ts";
 import { toolContracts, toolErrorSchema } from "../mcp/contracts.ts";
 import { bindingSchema, type GenieScope } from "./scope.ts";
@@ -32,8 +33,9 @@ export function genieApprovalRouter(options: {
   endpoint?: () => string;
   accounts: ReturnType<typeof createAccounts>;
   checkout: ReturnType<typeof createCheckout>;
+  db: Database;
 }) {
-  const { actor, frontendOrigin, endpoint, accounts, checkout } = options;
+  const { actor, frontendOrigin, endpoint, accounts, checkout, db } = options;
   const router = express.Router();
   const path = "/conversations/:conversationId/checkout";
 
@@ -77,15 +79,19 @@ export function genieApprovalRouter(options: {
     next();
   });
 
-  router.post(`${path}/preview`, async (request, response) => {
-    parse(emptyBodySchema, request.body);
-    const conversationId = parse(userIdSchema, request.params.conversationId);
+  async function previewForUser(userId: string, conversationId: string) {
     const approvalId = randomUUID();
-    const quote = await throughMcp(actor(response), { conversationId, approvalId, purpose: "preview" },
+    const quote = await throughMcp(userId, { conversationId, approvalId, purpose: "preview" },
       (client) => toolCall(client, "preview_order", {}, toolContracts.preview_order.output));
     if (quote.additionalConfirmationId) throw new ApiError(502, "GENIE_MCP_UNAVAILABLE", "The preview was unavailable.");
     const { confirmationId, ...summary } = quote;
-    response.status(201).json({ approvalId, conversationId, approvalChallenge: confirmationId, summary });
+    return { approvalId, conversationId, approvalChallenge: confirmationId, summary };
+  }
+
+  router.post(`${path}/preview`, async (request, response) => {
+    parse(emptyBodySchema, request.body);
+    const conversationId = parse(userIdSchema, request.params.conversationId);
+    response.status(201).json(await previewForUser(actor(response), conversationId));
   });
 
   router.post(`${path}/:approvalId/approve`, async (request, response) => {
@@ -113,7 +119,23 @@ export function genieApprovalRouter(options: {
       }
       return toolCall(client, "place_order", args, toolContracts.place_order.output);
     });
+    await db.conversation.update({
+      where: { id: binding.conversationId, userId },
+      data: { messages: { create: {
+        role: "assistant", content: `Order ${placed.orderId} placed.`, metadata: { orderId: placed.orderId },
+      } } },
+    }).catch(() => {});
     response.status(201).json(placed);
   });
-  return router;
+  router.post(`${path}/:approvalId/dismiss`, async (request, response) => {
+    parse(emptyBodySchema, request.body);
+    const binding = parse(bindingSchema, request.params);
+    await db.genieApproval.updateMany({
+      where: { id: binding.approvalId, conversationId: binding.conversationId, supersededAt: null,
+        confirmation: { userId: actor(response), consumedAt: null } },
+      data: { supersededAt: new Date() },
+    });
+    response.status(204).end();
+  });
+  return { router, previewForUser };
 }

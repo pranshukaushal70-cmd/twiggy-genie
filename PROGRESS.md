@@ -6,7 +6,7 @@
 | 2 | Account isolation, catalog, ETA, cart, and persisted orders | Complete |
 | 3 | Eight Streamable HTTP MCP tools and isolated evaluation tokens | Complete |
 | 4 | Deterministic guardrails, approval boundary and adversarial verification | Complete locally |
-| 5 | Streaming Gemini agent using the MCP tools | Pending |
+| 5 | Streaming Gemini agent using the MCP tools | Local implementation and deterministic verification. Live model pending |
 | 6 | Responsive storefront, Genie, checkout, and tracking | Pending |
 | 7 | Voice, Hinglish, preference memory, and live updates | Pending |
 | 8 | Security and end-to-end tests, real-model evaluation and metrics | Pending |
@@ -54,3 +54,10 @@
 - The production build and official SDK smoke negotiated protocol `2025-11-25` and verified the exact evaluation-token response, all eight tools, ordinary checkout, rejection before Genie approval, successful approved Genie placement and cancellation.
 - Both builds, lint, type checking and the dependency audit passed. The additive Prisma migration applied in place with no detected drift. The catalog checksum, 120 restaurant and 3,000 dish counts, and existing commerce record counts stayed unchanged. Test orders used disposable PostgreSQL schemas.
 - The Genie approval boundary is ready for Phase 5 integration. The LLM agent and real-model adversarial evaluation remain pending.
+
+## Phase 5 implementation and verification
+
+- Added the Gemini adapter, bounded tool loop, scoped MCP authorization, chat stream, authenticated conversation history and functional `/genie` page. Preview and placement retain their distinct authorization and browser approval paths.
+- Applied two additive conversation migrations. Prisma reported no drift. The 120 restaurants and 3,000 dishes remain present.
+- All 45 prior regressions and 7 new tests passed. New checks cover credential absence, conversation ownership, constraint carryover, deterministic model turns over real MCP HTTP, duplicate and cross-user turns, transport-level checkout scope denial and approved checkout.
+- A free-tier Gemini key was missing. Real model requests, token usage, cost and intent results are unavailable. [Genie setup and limitations](GENIE.md)

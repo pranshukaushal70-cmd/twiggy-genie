@@ -14,10 +14,12 @@
     "dataset:validate": "node src/seed.ts --validate"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.147",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@prisma/adapter-pg": "^7.5.0",
     "@prisma/client": "^7.5.0",
     "@twiggy/shared": "0.1.0",
+    "ai": "^7.1.16",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.6",
     "dotenv": "^17.3.0",

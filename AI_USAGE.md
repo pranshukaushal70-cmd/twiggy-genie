@@ -6,4 +6,6 @@ The local organizer dataset supplied the restaurant and dish records and all 40 
 
 Phase 4 used Codex to audit deterministic policy, implement the persisted approval and scoped MCP flow, and write adversarial tests. These tests drive real API and MCP endpoints with production guardrails and synthetic identities. Approval state is written by the backend from typed authenticated browser actions. The tests verify this boundary without a model supplying approval.
 
+Phase 5 used Codex for provider integration, restricted MCP orchestration, conversation storage, chat streaming, UI and deterministic test fixtures. The fixtures exercise the real database and MCP transport. A Gemini key was unavailable, so live model calls were not measured.
+
 The operator should independently review the security boundaries and be ready to explain the account-scoped bearer checks, stateless SDK transport, catalog filtering, and atomic checkout during the walkthrough. No human code review is recorded here.

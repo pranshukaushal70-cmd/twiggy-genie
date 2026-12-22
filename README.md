@@ -33,7 +33,9 @@ Run `npm run dev:web` in a second terminal. The web workspace runs at <http://lo
 | `FRONTEND_ORIGIN` | Exact browser origin allowed by backend CORS |
 | `MCP_ALLOWED_ORIGINS` | Optional comma-separated additional browser origins for direct MCP clients |
 | `NEXT_PUBLIC_API_URL` | Public API base URL for frontend integration |
-| `GEMINI_API_KEY`, `GROQ_API_KEY` | Optional during foundation work. Gemini is planned for the agent and Groq for fallback. |
+| `GEMINI_API_KEY` | Backend key for a Gemini project with free-tier access |
+| `GENIE_PROVIDER`, `GENIE_MODEL` | Select Gemini and its model |
+| `GENIE_TIMEOUT_MS`, `GENIE_MAX_RETRIES`, `GENIE_MAX_ITERATIONS`, `GENIE_MAX_TOOL_CALLS`, `GENIE_MAX_OUTPUT_TOKENS`, `GENIE_MAX_CONCURRENT_TURNS`, `GENIE_CONTEXT_MESSAGES` | Limits for model and chat execution |
 
 ## Commerce API
 
@@ -69,6 +71,8 @@ Under `/api/genie/conversations/:conversationId/checkout`, call `POST /preview` 
 
 ## MCP server
 
+Open `/genie` for the local chat interface, setup instructions and approval flow. [Genie guide](GENIE.md)
+
 Connect to `/mcp` over Streamable HTTP with `Authorization: Bearer <token>`. Use `POST /api/eval/token` for a fresh evaluation account. The [MCP guide](MCP.md) contains the eight tool schemas, token generation, sample calls and Inspector and VS Code setup. See the [architecture](ARCHITECTURE.md) for confirmation lifecycles and the planned Genie approval boundary, and [AI usage](AI_USAGE.md) for the development disclosure.
 
 ## Checks
@@ -80,6 +84,8 @@ npm run test
 npm run test:commerce
 npm run test:mcp
 npm run test:security
+npm run test:conversations
+npm run test:agent
 npm run build
 ```
 

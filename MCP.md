@@ -100,6 +100,8 @@ Tool results also carry a text representation for clients that read MCP content 
 
 ## Confirmation and transport boundaries
 
+Genie uses the public MCP tool schemas with a restricted internal credential. Preview and approved placement use the existing separate checkout scopes. [Genie guide](GENIE.md)
+
 First show the validated cart to the human and get explicit approval for that exact price and cart. Above ₹2,000, obtain the second human approval, acknowledge that preview through `preview_order`, then send both IDs to `place_order`. The server verifies both IDs, current policy and the saved preview. An arbitrary MCP client can submit authorized tool calls, so the server cannot tell whether that client actually obtained a human approval. Never treat a preview ID as proof of approval.
 
 The Genie browser flow uses backend-only scoped credentials. A Genie-linked preview requires recorded approval and cannot be placed using an ordinary bearer token. External callers retain the original eight tools and their normal bearer. [Genie security boundary](SECURITY.md#confirmation-and-genie-approval)

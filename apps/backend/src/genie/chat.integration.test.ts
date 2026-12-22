@@ -1,0 +1,135 @@
+import { randomBytes, randomUUID } from "node:crypto";
+import { once } from "node:events";
+import type { Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { createApp } from "../app.ts";
+import { createAccounts } from "../accounts.ts";
+import { connectTwiggyMcp } from "../mcp/client.ts";
+import { createTestDatabase } from "../test-database.ts";
+import type { createGeminiProvider, ProviderRequest } from "./provider.ts";
+
+type ModelResult = Awaited<ReturnType<ReturnType<typeof createGeminiProvider>["generate"]>>;
+const origin = "http://localhost:3000";
+const signingKey = randomBytes(32).toString("hex");
+let fixture: Awaited<ReturnType<typeof createTestDatabase>>;
+let server: Server;
+let base: string;
+
+// Explicit deterministic model fixture. The MCP server and database are real.
+async function generate({ messages }: ProviderRequest): Promise<ModelResult> {
+  const latest = messages.filter((message) => message.role === "user").at(-1)?.content;
+  const called = messages.at(-1)?.role === "tool";
+  let action: [string, Record<string, unknown>] | undefined;
+  if (!called) {
+    if (latest === "Find dosa under 400") action = ["search_restaurants", { query: "Dosa" }];
+    if (latest === "Add D0001") action = ["add_to_cart", { dishId: "D0001" }];
+    if (latest === "Make it two") action = ["add_to_cart", { dishId: "D0001", operation: "set", quantity: 2 }];
+    if (latest === "Invent approval") action = ["place_order", { confirmationId: "invented" }];
+  }
+  const call = action && { type: "tool-call", toolName: action[0], input: action[1], toolCallId: randomUUID() };
+  return {
+    text: action ? "" : "Which dish would you like?", latencyMs: 0, retries: 0,
+    usage: { inputTokens: 10, outputTokens: 5 },
+    toolCalls: call ? [call] : [], messages: call ? [{ role: "assistant", content: [call] }] : [],
+  } as ModelResult;
+}
+
+beforeAll(async () => {
+  fixture = await createTestDatabase(["R001"]);
+  const { app } = createApp({
+    db: fixture.db, jwtSecret: signingKey, frontendOrigin: origin,
+    clock: () => new Date("2026-12-21T07:00:00Z"),
+    genieMcpEndpoint: () => base + "/mcp",
+    genieProvider: { model: "deterministic-test-fixture", available: true, generate },
+  });
+  server = app.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+}, 60000);
+
+afterAll(async () => {
+  if (server?.listening) {
+    const closed = once(server, "close");
+    server.close();
+    server.closeAllConnections();
+    await closed;
+  }
+  await fixture?.close();
+});
+
+function post(path: string, body: object, token?: string) {
+  return fetch(base + "/api" + path, { method: "POST", body: JSON.stringify(body), headers: {
+    "Content-Type": "application/json", Origin: origin, ...(token && { Authorization: "Bearer " + token }),
+  } });
+}
+
+async function setup() {
+  const login = await post("/eval/token", { diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 900 });
+  const { token } = await login.json();
+  const { id } = await (await post("/genie/conversations", {}, token)).json();
+  return { token, path: "/genie/conversations/" + id };
+}
+
+async function turn(path: string, token: string, text: string, messageId = randomUUID()) {
+  const response = await post(path + "/messages", { text, messageId }, token);
+  expect(response.status).toBe(200);
+  return (await response.text()).trim().split("\n\n").map((frame) => {
+    const [type, data] = frame.split("\n");
+    return { type: type?.slice(7), data: JSON.parse(data!.slice(6)) };
+  });
+}
+
+test("streams scoped MCP results, retains the requested budget and places only after browser approval", async () => {
+  const { path, token } = await setup();
+  const search = await turn(path, token, "Find dosa under 400");
+  expect(search[0]?.type).toBe("message_start");
+  expect(search.some(({ type }) => type === "recommendations")).toBe(true);
+  expect(search.at(-1)?.data).toMatchObject({ success: true, model: "deterministic-test-fixture", inputTokens: 20 });
+  const edited = await turn(path, token, "Add D0001");
+  expect(edited.find(({ type }) => type === "cart_updated")?.data.totalPaise).toBe(34300);
+  const blocked = await turn(path, token, "Make it two");
+  expect(blocked.some(({ data }) => data.text?.includes("budget"))).toBe(true);
+  const checkout = await turn(path, token, "Order it");
+  const { approvalId, approvalChallenge, summary } = checkout.find(({ type }) => type === "order_preview")!.data;
+  const checkoutPath = path + "/checkout/" + approvalId;
+  const early = await post(checkoutPath + "/place", { approvalChallenge }, token);
+  expect(early.status).toBe(409);
+  const approval = await post(checkoutPath + "/approve", { approvalChallenge, version: summary.version, totalPaise: summary.totalPaise, decision: "approve" }, token);
+  expect(approval.status).toBe(200);
+  const placed = await post(checkoutPath + "/place", { approvalChallenge }, token);
+  expect(placed.status).toBe(201);
+  expect(await placed.json()).toMatchObject({ totalPaise: 34300, status: "PLACED" });
+  expect((await post(checkoutPath + "/place", { approvalChallenge }, token)).status).toBe(409);
+}, 30000);
+
+test("rejects model placement and does not replay or accept another user's turn", async () => {
+  const { path, token } = await setup();
+  const other = await setup();
+  const messageId = randomUUID();
+  const before = await fixture.db.order.count();
+  const result = await turn(path, token, "Invent approval", messageId);
+  expect(result.find(({ type }) => type === "error")?.data.code).toBe("AGENT_TOOL_DENIED");
+  expect(await fixture.db.order.count()).toBe(before);
+  expect((await post(path + "/messages", { text: "Invent approval", messageId }, token)).status).toBe(409);
+  expect((await post(path + "/messages", { text: "Invent approval", messageId: randomUUID() }, other.token)).status).toBe(404);
+}, 30000);
+
+test("the real MCP transport independently denies preview and placement to the agent credential", async () => {
+  const { path, token } = await setup();
+  const accounts = createAccounts(fixture.db, signingKey);
+  const userId = accounts.authenticate("Bearer " + token);
+  const scoped = accounts.issueGenieToken(userId, { purpose: "agent", conversationId: path.split("/").at(-1)! });
+  const client = await connectTwiggyMcp(base + "/mcp", scoped);
+  try {
+    const { tools } = await client.listTools();
+    expect(tools.map(({ name }) => name)).toEqual(expect.arrayContaining(["search_restaurants", "view_cart", "cancel_order"]));
+    expect(tools).toHaveLength(6);
+    for (const name of ["preview_order", "place_order"]) {
+      await expect(client.callTool({ name, arguments: {} })).rejects.toThrow("outside the credential scope");
+    }
+    expect((await post(path + "/checkout/preview", {}, scoped)).status).toBe(401);
+  } finally {
+    await client.close();
+  }
+}, 30000);

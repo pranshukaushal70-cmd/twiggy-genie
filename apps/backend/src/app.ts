@@ -14,6 +14,9 @@ import {
 import type { Database } from "./db.ts";
 import { ApiError, parse } from "./errors.ts";
 import { genieApprovalRouter } from "./genie/approval.ts";
+import { conversationRouter } from "./genie/conversations.ts";
+import { chatRouter } from "./genie/chat.ts";
+import type { createGeminiProvider } from "./genie/provider.ts";
 import { validateJsonBody } from "./json-policy.ts";
 import { mcpRouter } from "./mcp/http.ts";
 import { createOrders } from "./orders.ts";
@@ -61,6 +64,8 @@ export function createApp(options: {
   frontendOrigin: string;
   mcpAllowedOrigins?: readonly string[];
   genieMcpEndpoint?: () => string;
+  genieProvider?: ReturnType<typeof createGeminiProvider>;
+  genieLimits?: { iterations: number; maxCalls: number; timeoutMs: number; concurrency: number; contextMessages: number };
   clock?: Clock;
 }) {
   const { db, jwtSecret, frontendOrigin, clock = () => new Date() } = options;
@@ -99,9 +104,14 @@ export function createApp(options: {
     next();
   };
   api.use(authenticate);
-  api.use("/genie", limiter(60_000, 30), genieApprovalRouter({
-    actor, accounts, checkout, frontendOrigin, endpoint: options.genieMcpEndpoint,
-  }));
+  api.use("/genie", conversationRouter(db, actor));
+  const approval = genieApprovalRouter({
+    actor, accounts, checkout, db, frontendOrigin, endpoint: options.genieMcpEndpoint,
+  });
+  api.use("/genie", limiter(60_000, 30), chatRouter({
+    db, actor, accounts, endpoint: options.genieMcpEndpoint, provider: options.genieProvider,
+    preview: approval.previewForUser, listOrders: orders.list, ...options.genieLimits,
+  }), approval.router);
 
   api.get("/profile", async (_request, response) => {
     response.json(await accounts.profile(actor(response)));
