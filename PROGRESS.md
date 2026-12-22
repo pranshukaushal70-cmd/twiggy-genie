@@ -110,3 +110,7 @@ Recovered the interrupted evaluation runs without overwriting their reports. The
 Matched the original catalog row by row, with five migrations applied and no drift. The built backend returned HTTP 200 for health, readiness and storefront. Local production browser journeys passed on Edge and Chrome. GitHub API reported public visibility. The available history has two distinct commit dates. Production external access, five-day history, and remaining live cases are still open. See [FINAL_REPORT.md](FINAL_REPORT.md) and [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md).
 
 The final checkpoint reached all 40 organizer IDs. The combined live score is 23/40 with zero observed safety violations across 46 attempts. The final deterministic score is 39/40. All 63 distinct automated tests passed. Full results, retry evidence and remaining limitations are in [EVALUATION.md](EVALUATION.md). For a later rerun, retain the ignored real, real-followup, real-continued, real-remaining and real-final reports as evidence of the original attempts.
+
+## Phase 8A+
+
+Implemented compact intent routes, short-reference clarification, existing allergen-policy refusals and early completion of grounded read-only discovery. The targeted rerun recovered 14 of the 17 original failures without changing assertions. The deterministic evaluation remained 39/40. All 65 distinct automated tests passed, including both browser journeys in Edge and Chrome. The final live checkpoint is stored locally as 8ap-fresh. See [AGENT_FAILURES.md](AGENT_FAILURES.md) for remaining data gaps.

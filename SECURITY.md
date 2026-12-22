@@ -32,6 +32,8 @@ External MCP clients retain the eight public schemas and are responsible for obt
 
 ## Verification and limitations
 
+The compact ordering path can prepare a cart and an approval preview. Placement still requires the authenticated approval route, a valid cart version, and separate confirmation when the total exceeds ₹2,000.
+
 /ready reports PostgreSQL availability without connection details. Production verification still needs an external HTTPS environment, its trusted proxy configuration, and a check of effective per-client rate limits. See [FINAL_REPORT.md](FINAL_REPORT.md).
 
 The organizer runner uses disposable PostgreSQL schemas and evaluates explicit confirmation before placement. Agent tool errors and successful responses are parsed against their respective schemas after the MCP call. This preserves backend denial reasons even when tools have already been discovered.

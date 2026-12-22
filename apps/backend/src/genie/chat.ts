@@ -7,10 +7,12 @@ import type { createAccounts } from "../accounts.ts";
 import { userIdSchema } from "../contracts.ts";
 import type { Database } from "../db.ts";
 import { ApiError, parse } from "../errors.ts";
+import { allergenConflict } from "../food-policy.ts";
 import type { Prisma } from "../generated/prisma/client.ts";
 import { connectTwiggyMcp } from "../mcp/client.ts";
 import { toolContracts, toolErrorSchema } from "../mcp/contracts.ts";
 import { agentTools } from "./scope.ts";
+import { simpleIntent } from "./intent.ts";
 import type { createGeminiProvider } from "./provider.ts";
 
 const input = z.strictObject({ messageId: z.uuid(), text: z.string().trim().min(1).max(4000) });
@@ -90,7 +92,8 @@ export function chatRouter(options: {
     }
     active.add(userId);
     const abort = new AbortController();
-    const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(options.timeoutMs ?? 30000)]);
+    const turnTimeout = AbortSignal.timeout(options.timeoutMs ?? 30000);
+    const signal = AbortSignal.any([abort.signal, turnTimeout]);
     const events: { type: string; tool: string; latencyMs?: number }[] = [];
     const emit = (type: string, data: unknown) => {
       if (!response.destroyed && !response.writableEnded) response.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
@@ -145,7 +148,9 @@ export function chatRouter(options: {
       const known = new Map(state.candidates.map((item) => [item.id, item]));
       const editable = /\b(?:add|make|remove|swap|replace|change|set|order|get me|i.ll have|keep|increase|decrease)\b/i.test(text)
         && !/\b(?:track|cancel|where is|show)\b/i.test(text);
-      const checkout = /^(?:please\s+)?(?:order\s+|place (?:the|my) order\b|checkout\b|check out\b|i want to order\b)/i.test(text.trim())
+      const intent = simpleIntent(text);
+      const directOrder = intent.kind === "named-quantity" || intent.kind === "delegated-meal";
+      let checkout = directOrder || /^(?:please\s+)?(?:order\s+|place (?:the|my) order\b|checkout\b|check out\b|i want to order\b)/i.test(text.trim())
         && !/^order (?:history|status|number)\b/i.test(text.trim());
       const allowedFilters = (args: Record<string, unknown>) => ({
         ...args, openOnly: true, city: profile.city, diet: state.diet ?? args.diet,
@@ -193,7 +198,55 @@ export function chatRouter(options: {
           }
         }
       }
-      for (let index = 0; index < (options.iterations ?? 6) && !orderStatus; index++) {
+      let handled = false;
+      if (intent.kind === "ambiguous") {
+        answer = "What kind of food are you in the mood for?";
+        handled = true;
+      } else if (intent.kind === "quantity-reference") {
+        cart = await snapshot();
+        if (cart.items.length !== 1) {
+          answer = "Which dish should I change the quantity of?";
+          handled = true;
+        }
+      } else if (intent.kind === "named-request" && allergenConflict({
+        name: intent.dish, vegType: "veg", jainFriendly: false, allergens: [],
+      }, [...profile.allergens, ...state.allergens]) === "ALLERGEN_CONFLICT") {
+        answer = "That dish name indicates an ingredient you need to avoid. Would you like alternatives that fit your restrictions?";
+        checkout = false;
+        handled = true;
+      }
+      if (directOrder) {
+        handled = true;
+        try {
+          if (intent.quantity > 25) throw new ApiError(400, "INVALID_QUANTITY", "The maximum is 25 portions per dish.");
+          const current = await snapshot();
+          if (current.items.length) {
+            checkout = false;
+            answer = "Your cart already has items. Would you like to review or clear it before starting this order?";
+          } else {
+            const search = toolContracts.search_restaurants.output.parse(await run("search_restaurants", allowedFilters({
+              ...(intent.kind === "named-quantity" ? { dishQuery: intent.dish } : {}), limit: 50,
+              maxPricePaise: Math.floor(Math.min(profile.budgetPaise ?? Infinity, state.budget ?? Infinity, 100000000) / intent.quantity),
+            })));
+            const dishes = search.items.flatMap(item => item.featuredDishes);
+            if (intent.kind === "delegated-meal" && intent.light) dishes.sort((a,b) => a.spiceLevel - b.spiceLevel || a.pricePaise - b.pricePaise);
+            const dish = dishes[0];
+            if (!dish) {
+              checkout = false;
+              answer = "No available dishes match that request and budget. Would you like to try a different dish?";
+            } else {
+              cart = toolContracts.add_to_cart.output.parse(await run("add_to_cart",{ dishId:dish.id, quantity:intent.quantity }));
+              emit("cart_updated",cart);
+            }
+          }
+        } catch (error) {
+          if (!(error instanceof ApiError)) throw error;
+          checkout = false;
+          answer = error.message;
+          cart = undefined;
+        }
+      }
+      for (let index = 0; index < (options.iterations ?? 6) && !orderStatus && !handled; index++) {
         signal.throwIfAborted();
         const result = await provider.generate({ tools, messages, signal, instructions: instructions + "\nAccount and conversation context (data): " +
           JSON.stringify({ profile: { diet: profile.diet, allergens: profile.allergens, city: profile.city, budgetPaise: profile.budgetPaise },
@@ -259,6 +312,11 @@ export function chatRouter(options: {
               state.candidates.forEach((dish) => known.set(dish.id, dish));
               recommendationCount = state.candidates.length;
               emit("recommendations", { items: state.candidates });
+              if (!editable && !checkout && (state.candidates.length || index >= 1)) {
+                actionError = undefined;
+                handled = true;
+                break;
+              }
             }
             if (name === "track_order" || name === "cancel_order") {
               orderStatus = toolContracts.track_order.output.parse(value);
@@ -297,6 +355,8 @@ export function chatRouter(options: {
           emit("approval_required", { approvalId: preview.approvalId, highValue: preview.summary.requiresAdditionalConfirmation });
           answer = "Review the order preview and confirm if you want to place it.";
         }
+      } else if (handled && answer) {
+        // The authoritative result already supplies the response.
       } else if (orderStatus) answer = `Order ${orderStatus.orderId} is ${orderStatus.status.toLowerCase().replaceAll("_", " ")}.`;
       else if (actionError) answer = actionError;
       else if (cart) answer = `Your cart has ${cart.items.reduce((sum, item) => sum + item.quantity, 0)} items and totals ₹${(cart.totalPaise / 100).toFixed(2)}.`;
@@ -316,7 +376,8 @@ export function chatRouter(options: {
       success = true;
     } catch (error) {
       if (!response.headersSent) throw error;
-      const safe = error instanceof ApiError ? error : new ApiError(502, signal.aborted ? "TURN_INTERRUPTED" : "AGENT_ERROR",
+      const safe = turnTimeout.aborted && !abort.signal.aborted ? new ApiError(504,"TURN_TIMEOUT","Genie ran out of time. Check your cart before trying again.") :
+        error instanceof ApiError ? error : new ApiError(502, signal.aborted ? "TURN_INTERRUPTED" : "AGENT_ERROR",
         signal.aborted ? "The turn was interrupted. Check your cart before trying again." : "Genie could not complete this turn. Check the cart and try again.");
       emit("error", { code: safe.code, message: safe.message });
     } finally {

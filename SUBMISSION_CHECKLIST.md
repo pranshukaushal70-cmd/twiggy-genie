@@ -10,6 +10,8 @@
 - [ ] Deploy during Phase 8B and verify public HTTPS, MCP and streaming. Monitor accessibility through January 31, 2027.
 - [ ] Submit after the remaining requirements are verified. The authenticated portal deadline was reported as December 27, 2026 at 11:59 PM IST. An earlier public rules page gave December 26. Use December 26 as the readiness target.
 
+See [EVALUATION.md](EVALUATION.md) for the fresh run and its remaining failures before presenting the demo.
+
 ## Demo walkthrough
 
 1. Follow local setup in [README.md](README.md). Open the storefront and show seeded restaurants.

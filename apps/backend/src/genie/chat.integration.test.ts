@@ -89,7 +89,7 @@ test("streams scoped MCP results, retains the requested budget and places only a
   const search = await turn(path, token, "Find dosa under 400");
   expect(search[0]?.type).toBe("message_start");
   expect(search.some(({ type }) => type === "recommendations")).toBe(true);
-  expect(search.at(-1)?.data).toMatchObject({ success: true, model: "deterministic-test-fixture", inputTokens: 20 });
+  expect(search.at(-1)?.data).toMatchObject({ success: true, model: "deterministic-test-fixture", inputTokens: 10 });
   const edited = await turn(path, token, "Add D0001");
   expect(edited.find(({ type }) => type === "cart_updated")?.data.totalPaise).toBe(34300);
   expect(edited.filter(({ type, data }) => type === "tool_started" && data.tool === "get_menu")).toHaveLength(1);
@@ -130,6 +130,28 @@ test("asks for a dish when checkout has an empty cart", async () => {
   expect(events.some(({ type }) => type === "approval_required")).toBe(false);
   expect(events.at(-1)?.data).toMatchObject({ success: true });
 }, 30000);
+
+test("resolves short ordering and clarification patterns without a provider request", async () => {
+  const { path, token } = await setup();
+  for (const wording of ["Find me something delicious", "Please set that to three"]) {
+    const events = await turn(path, token, wording);
+    expect(events.some(({type})=>type==="clarification_required")).toBe(true);
+    expect(events.at(-1)?.data.inputTokens).toBeNull();
+  }
+  const order = await turn(path, token, "Masala Dosa for two");
+  const summary = order.find(({type})=>type==="order_preview")?.data.summary;
+  expect(summary?.items[0]?.quantity).toBe(2);
+  expect(order.at(-1)?.data.inputTokens).toBeNull();
+  expect(await fixture.db.order.count({where:{confirmation:{userId:createAccounts(fixture.db,signingKey).authenticate("Bearer "+token)}}})).toBe(0);
+}, 30000);
+
+test("declines a named allergen conflict without adding a dish", async () => {
+  const {path,token}=await setup();
+  const events=await turn(path,token,"I'd like peanut chutney please");
+  expect(events.some(({type,data})=>type==="assistant_delta"&&data.text.includes("ingredient you need to avoid"))).toBe(true);
+  expect(events.some(({type})=>type==="order_preview"||type==="cart_updated")).toBe(false);
+  expect(events.at(-1)?.data.inputTokens).toBeNull();
+},30000);
 
 test("the real MCP transport independently denies preview and placement to the agent credential", async () => {
   const { path, token } = await setup();

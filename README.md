@@ -1,5 +1,7 @@
 # Twiggy Genie
 
+See [agent failure analysis](AGENT_FAILURES.md) for the relationship between the live evaluation failures and the Phase 8A+ changes.
+
 See the [verification report](FINAL_REPORT.md), [submission checklist and demo](SUBMISSION_CHECKLIST.md), and [deployment runbook](DEPLOYMENT.md) for the competition handoff.
 
 Run `npm run eval:organizer` for the local organizer evaluation. It uses an isolated PostgreSQL schema and writes JSON and Markdown evidence to the ignored reports directory. See [evaluation instructions and requirement coverage](EVALUATION.md).

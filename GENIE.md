@@ -1,5 +1,7 @@
 # Genie chat
 
+Compact requests that name a dish and quantity, or delegate a meal within a stated diet, can prepare a preview directly through MCP. Short ambiguous requests get a question. A quantity reference requires an unambiguous cart item. If the name of a requested dish signals a saved allergen, Genie can decline before consulting Gemini.
+
 When a checkout request has an empty cart, Genie asks the user to choose a dish or adjust optional preferences. It shows a checkout approval only after the backend has prepared a valid preview.
 
 Order history uses live updates on the newest page, with older pages available through the authenticated order list. During a cart addition, Genie reuses the just-validated restaurant menu for the rest of that cart check. Provider retries honor Retry-After within the existing turn deadline.

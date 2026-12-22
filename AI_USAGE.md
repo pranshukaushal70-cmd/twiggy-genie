@@ -1,5 +1,7 @@
 # AI usage disclosure
 
+Codex analyzed Phase 8A+ failures and implemented the compact intent path, clarification rules and lower-call catalog discovery. Regression tests use a fixture alongside the actual MCP server and PostgreSQL. Live-enabled results include cases handled entirely by application logic and record their zero provider requests.
+
 Codex extended the Phase 8A live evaluation harness, reviewed observed failures, added readiness and shutdown checks, and prepared the competition handoff. Automated fixture results and live provider results have separate evidence.
 
 Codex implemented the Phase 7 organizer runner, MCP error handling, request reduction, retry timing and order-history pagination. The prior Gemini smoke evidence is kept separate from tests that supply model decisions.

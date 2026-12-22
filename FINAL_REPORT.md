@@ -38,3 +38,7 @@ The final deterministic 40-case run measured 684 ms p95 excluding harness setup 
 - The full Vitest run passed 60 tests. A targeted agent rerun passed the added empty-cart regression and the three baseline agent cases. Two distinct Playwright cases passed. In total, 63 distinct automated tests passed.
 - Lint, workspace type checking, both production builds, migration status, row-by-row database comparison, local production availability, and the npm audit passed.
 - Competition readiness remains open. Live performance and intent coverage have documented gaps. The public Git history currently spans two distinct commit dates. No deployment or external availability check occurred in Phase 8A.
+
+## Phase 8A+ verification
+
+The agent now handles narrow order and clarification patterns using the existing MCP policies. It reuses catalog results to finish straightforward discovery early and distinguishes the turn deadline from a disconnected browser. Phase 8A+ passed 63 Vitest tests and two distinct Playwright tests, each run in Edge and Chrome. The matched-cohort comparison and fresh run are recorded in [EVALUATION.md](EVALUATION.md).
