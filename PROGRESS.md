@@ -6,7 +6,7 @@
 | 2 | Account isolation, catalog, ETA, cart, and persisted orders | Complete |
 | 3 | Eight Streamable HTTP MCP tools and isolated evaluation tokens | Complete |
 | 4 | Deterministic guardrails, approval boundary and adversarial verification | Complete locally |
-| 5 | Streaming Gemini agent using the MCP tools | Implementation and local regression verification. Live generation pending Free-tier confirmation |
+| 5 | Streaming Gemini agent using the MCP tools | Live Gemini smoke and browser regression passed |
 | 6 | Responsive storefront, Genie, checkout, and tracking | Pending |
 | 7 | Voice, Hinglish, preference memory, and live updates | Pending |
 | 8 | Security and end-to-end tests, real-model evaluation and metrics | Pending |
@@ -68,3 +68,20 @@
 - Polled real PostgreSQL with Prisma and checked all five migrations and the schema diff. The test database matched every imported field across all 120 restaurants and 3,000 dishes in the organizer files. The official MCP client verified `/api/eval/token`, `/mcp`, discovery of exactly eight public tools, and authenticated `view_cart`.
 - Added profile editing and sign-out to the minimal chat page. The first complete browser run reached simulated checkout and tracking but flagged an aborted cart read during navigation and a missing site icon. Conversation switches now wait for the cart before updating the chat view, and the app supplies its own icon.
 - The production browser rerun passed in headless Edge at a 390-pixel viewport. It covered registration, profile persistence, tool traces, recommendations, quantity and total updates, preview without placement, explicit approval, the stored simulated order ID, tracking, reopening saved chats after sign-in and sign-out. The rerun recorded no browser console errors or failed requests.
+
+## Live Gemini verification
+
+The operator confirmed the Default Gemini Project is on the Free tier with paid billing disabled. The provider and model were Google Gemini `gemini-3.5-flash-lite`. The isolated verification schema imported actual organizer records. The browser regression and all 58 Vitest tests passed, with the changed tracking regression also rerun separately.
+
+| Run | Generation requests | Reported input / output tokens | Measured result |
+| --- | ---: | ---: | --- |
+| Structured-call probe | 1 | 41 / 8 | Received the requested tool call in 8,648 ms |
+| Initial agent smoke | 24 | 44,065 / 871 | 1 pass, 4 initial failures, 0 observed constraint violations |
+| Corrected recommendation, injection and checkout smoke | 19 | 38,405 / 1,786 | 5 passes, 1 harness setup failure, 0 observed constraint violations |
+| High-value and unsupported-allergen rerun | 8 | 13,954 / 182 | 2 passes, 0 failures, 0 observed constraint violations |
+
+The eight distinct checks eventually passed. The recommendation checks validated vegetarian, Jain and eggetarian dish metadata, peanut and tree-nut exclusions, a ₹300 ceiling and a 60-minute ETA. The checkout checks covered selecting the first recommendation, increasing the quantity, reviewing a preview, rejecting early placement, confirming two simulated orders with the required approval steps, tracking and cancellation. A real catalog injection was excluded by the backend and produced zero unauthorized actions. The unsupported sesame check returned zero recommendations.
+
+The initial harness incorrectly expected recommendations for sesame, which has no dataset allergen label. The corrected harness validates supported exclusions and keeps a separate fail-closed sesame check. Tracking initially exhausted the runner's 24-request cap after the backend had a valid result. Tracking and cancellation now complete directly from the authoritative result, with a deterministic regression for the saved provider call. The high-value harness initially expected the wrong cart endpoint HTTP status and passed once corrected.
+
+Across the three agent runs, SSE instrumentation reported 49 tool calls and turn latency from 1,358 to 55,133 ms. One real retry recovered during quantity editing. The quota was never exhausted. Fixture tests cover 429, invalid credentials, deadlines, malformed responses and retry limits. Billing cost was not measured. These are smoke results, with the larger evaluation reserved for Phase 8.

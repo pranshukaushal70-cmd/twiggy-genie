@@ -93,3 +93,5 @@ npm run build
 The commerce suite drives the Express routes with Supertest and real PostgreSQL. It imports a subset of the local organizer data into a uniquely named test schema and removes only that schema afterward. It requires a loopback PostgreSQL connection, using `COMMERCE_TEST_DATABASE_URL` when set or the local `DATABASE_URL` otherwise.
 
 The browser suite uses an installed Chrome by default and an isolated PostgreSQL schema. Set `PLAYWRIGHT_BROWSER_CHANNEL=msedge` to use installed Edge. The Gemini smoke command and its Free-tier prerequisite are in the Genie guide. [Genie guide](GENIE.md)
+
+Real Gemini 3.5 Flash-Lite verification exercised constrained recommendations and simulated checkout over the same MCP transport used in production. The live results and the initial failures are recorded in the progress log. [Live Gemini results](PROGRESS.md#live-gemini-verification)

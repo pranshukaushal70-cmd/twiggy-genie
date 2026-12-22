@@ -4,6 +4,8 @@ Run the API and web workspaces with `npm run dev:api` and `npm run dev:web`, the
 
 After confirming the project's Free tier in AI Studio, run `npm run verify:gemini -- --confirm-free-tier`. This sends one structured function-call probe with zero retries and prints sanitized model, timing and token metrics. The browser suite runs with `npm run test:browser` and uses an explicitly labeled deterministic model fixture with real HTTP, MCP and PostgreSQL.
 
+Run `node apps/backend/scripts/verify-genie-live.ts --confirm-free-tier` for isolated live scenarios. Use `--only=budget,injection` to select checks by name. Each run permits up to 24 real generation attempts and stops sending requests after a provider 429. It uses the organizer catalog in a disposable PostgreSQL schema and reports per-turn usage, tool counts and timing. Scenario references and confirmations stay in the local test process.
+
 The server bounds model retries, output tokens, tool calls, iterations, recent conversation size, total turn duration and concurrent turns through the settings in `.env.example`. The provider retries 429 and 503 responses with exponential backoff and jitter. Missing credentials, quota exhaustion and interrupted turns are surfaced to the caller.
 
 The signed-in page provides profile editing for city, diet, comma-separated allergens and budget. Sign out clears the in-memory browser session. To reopen conversation history after reloading the page, sign in again and select the saved conversation.
@@ -22,6 +24,6 @@ The agent credential permits catalog, cart, tracking and cancellation tools. For
 
 Server-sent events stream actions and the final assistant text. Gemini generation runs as bounded tool-call steps, with final text emitted after validation. The completion event reports returned token usage, model and turn latency, retry count, tool calls and success. Cost is unavailable. Approval and placement responses use the existing authenticated checkout API.
 
-Google's model metadata endpoint returned HTTP 200 for `gemini-3.5-flash-lite` and advertised `generateContent`. That endpoint supplies no project billing-tier information. Live generation is pending confirmation of the key's project tier. There were zero live generation requests, no real-model scenario outcomes or constraint-violation measurements, and no live token, generation latency or cost measurements. Deterministic model fixtures verify integration behavior in separate suites. The full intent evaluation belongs to Phase 8.
+Google returned HTTP 200 for model metadata and advertised `generateContent`. The project owner independently confirmed the configured key's Free tier and authorized real generation. The probe received a structured tool call from `gemini-3.5-flash-lite` in 8,648 ms with 41 input and 8 output tokens. Deterministic provider and browser fixtures remain separate from live results. The full intent evaluation belongs to Phase 8. [Live run results](PROGRESS.md#live-gemini-verification)
 
 The headless Edge browser regression passed against the production Next.js build at a 390-pixel viewport. It verified that checkout had created zero orders before the user clicked Confirm and that the order ID displayed after confirmation matched PostgreSQL. [Full verification record](PROGRESS.md#phase-5-finalization)

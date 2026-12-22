@@ -12,3 +12,5 @@ The operator should independently review the security boundaries and be ready to
 # Phase 5 finalization
 
 Codex added profile and sign-out controls, provider error regression tests, an opt-in Gemini probe and a Playwright browser fixture backed by real MCP and PostgreSQL. The fixture supplies deterministic model responses. Google model metadata and generative model responses are recorded separately.
+
+The project owner confirmed Free-tier billing in Google AI Studio before Codex ran real Gemini generation. Live verification used synthetic accounts, a disposable PostgreSQL schema, and catalog records from the local organizer files. [Live run results](PROGRESS.md#live-gemini-verification)

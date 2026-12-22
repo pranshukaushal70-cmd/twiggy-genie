@@ -41,7 +41,7 @@ Updating the cart or account advances the revision. Checkout also compares a cur
 
 ## Genie approval boundary
 
-Genie chat stores private conversation history and structured context in PostgreSQL. The authenticated SSE route calls Gemini through a bounded provider loop. A short-lived MCP credential permits catalog, cart and order-management calls. A distinct preview credential and the browser approval boundary control order placement. [Genie guide](GENIE.md)
+Genie chat stores private conversation history and structured context in PostgreSQL. The authenticated SSE route calls Gemini through a bounded provider loop. A short-lived MCP credential permits catalog, cart and order-management calls. An authoritative tracking or cancellation result completes the turn without another Gemini request. A distinct preview credential and the browser approval boundary control order placement. [Genie guide](GENIE.md)
 
 Authenticated browser requests reach `/api/genie/conversations/:conversationId/checkout`. The backend invokes `preview_order` over loopback with a 60-second preview-only MCP credential. The transaction creates the confirmation and pending Genie approval together. The browser receives the summary and its challenge. Genie keeps the challenge and credentials out of model inputs and traces.
 

@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "module": "NodeNext", "moduleResolution": "NodeNext", "types": ["node"], "allowImportingTsExtensions": true },
-  "include": ["src/**/*.ts", "prisma.config.ts"]
+  "include": ["src/**/*.ts", "scripts/**/*.ts", "prisma.config.ts"]
 }

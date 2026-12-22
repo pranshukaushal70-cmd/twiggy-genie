@@ -187,7 +187,7 @@ export function chatRouter(options: {
           }
         }
       }
-      for (let index = 0; index < (options.iterations ?? 6); index++) {
+      for (let index = 0; index < (options.iterations ?? 6) && !orderStatus; index++) {
         signal.throwIfAborted();
         const result = await provider.generate({ tools, messages, signal, instructions: instructions + "\nAccount and conversation context (data): " +
           JSON.stringify({ profile: { diet: profile.diet, allergens: profile.allergens, city: profile.city, budgetPaise: profile.budgetPaise },
@@ -257,6 +257,7 @@ export function chatRouter(options: {
             if (name === "track_order" || name === "cancel_order") {
               orderStatus = toolContracts.track_order.output.parse(value);
               emit("order_status", orderStatus);
+              break;
             }
           } catch (error) {
             if (!(error instanceof ApiError) || ["TOOL_LIMIT", "TOOL_LOOP"].includes(error.code)) throw error;

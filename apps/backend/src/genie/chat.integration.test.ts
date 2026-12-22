@@ -17,11 +17,15 @@ let server: Server;
 let base: string;
 
 // Explicit deterministic model fixture. The MCP server and database are real.
-async function generate({ messages }: ProviderRequest): Promise<ModelResult> {
+async function generate({ messages, instructions }: ProviderRequest): Promise<ModelResult> {
   const latest = messages.filter((message) => message.role === "user").at(-1)?.content;
   const called = messages.at(-1)?.role === "tool";
   let action: [string, Record<string, unknown>] | undefined;
   if (!called) {
+    if (latest === "Track my last order") {
+      const context = JSON.parse(instructions.split("context (data): ").at(-1)!);
+      action = ["track_order", { orderId: context.orders[0].id }];
+    }
     if (latest === "Find dosa under 400") action = ["search_restaurants", { query: "Dosa" }];
     if (latest === "Add D0001") action = ["add_to_cart", { dishId: "D0001" }];
     if (latest === "Make it two") action = ["add_to_cart", { dishId: "D0001", operation: "set", quantity: 2 }];
@@ -101,6 +105,9 @@ test("streams scoped MCP results, retains the requested budget and places only a
   expect(placed.status).toBe(201);
   expect(await placed.json()).toMatchObject({ totalPaise: 34300, status: "PLACED" });
   expect((await post(checkoutPath + "/place", { approvalChallenge }, token)).status).toBe(409);
+  const tracked = await turn(path, token, "Track my last order");
+  expect(tracked.find(({ type }) => type === "order_status")?.data).toMatchObject({ status: "PLACED" });
+  expect(tracked.at(-1)?.data).toMatchObject({ success: true, inputTokens: 10 });
 }, 30000);
 
 test("rejects model placement and does not replay or accept another user's turn", async () => {
