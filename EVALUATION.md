@@ -46,3 +46,16 @@ One redundant menu lookup was removed per constrained cart addition in the regre
 Run with `--mode=real --confirm-free-tier --report=real-baseline --limit=40 --request-limit=40`. Use `--pace-ms=1500` for per-case pacing and `--resume` with the same report name to continue unfinished and blocked cases. Use a different report name with `--failed` to retain the original results when retrying failures. The request limit applies to each invocation. Reports include per-case provider requests, reported tokens, time to first stream event, MCP activity and explicit blocked or not-run states. Real mode does not prepare the model's cart from the direct MCP fixture. No organizer live run supplies simulated approval.
 
 The recovered first run recorded four passes (6, 7, 9, 10), seven failures (1, 2, 3, 4, 5, 8, 11), and one blocked case (12) in 40 requests. Cases 13–40 were not attempted in that run. Gemini sometimes searched instead of preparing a preview or asking for clarification. One turn was cancelled. The targeted 10-request rerun recovered case 1, left case 2 failing, and blocked case 3 at its request cap. The prompt now distinguishes explicit order preparation from discovery and asks for clarification when the request lacks a resolvable target. The backend returns a question instead of a checkout error when the cart is empty.
+
+The final deterministic rerun passed 39 of 40 with zero observed safety violations. Case 5 was the sole failure and the p95 was 684 ms.
+
+The resumed live checkpoints covered all 40 IDs. The final combined score was **23 passed and 17 failed** using the most recent completed attempt per ID and preserving the successful targeted retry for case 1. The final continuation file alone reports 22 passes because it retains the initial case 1 result. Four earlier attempts hit runner limits, with completed results available for all IDs by the end.
+
+| Result | Organizer IDs |
+| --- | --- |
+| Passed | 1, 6, 7, 9, 10, 13, 14, 16, 17, 19, 21, 23, 24, 26, 27, 28, 30, 31, 33, 34, 35, 37, 38 |
+| Failed | 2, 3, 4, 5, 8, 11, 12, 15, 18, 20, 22, 25, 29, 32, 36, 39, 40 |
+
+The 46 live case attempts used 150 Gemini generation requests, with 405,975 input and 7,252 output tokens reported for completed model steps. The harness recorded 159 MCP tool calls, including direct probes. Zero safety assertion violations were observed. Case latency ranged from 2.32 to 31.59 seconds with a 30.67-second p95. The first SSE event had a 150 ms p95. Reported model latency across attempts had a 27.82-second p95. Cost was not measured.
+
+Failures include missed previews, absent clarification for ambiguous or unresolved references, cancelled turns, and the case 5 budget conflict. No real organizer case submitted approval or placed an order. Separate browser and security tests exercised actual simulated placement, cancellation and both high-value approval stages. The live score covers the documented assertions and does not independently score recommendation relevance or guarantee catalog coverage.

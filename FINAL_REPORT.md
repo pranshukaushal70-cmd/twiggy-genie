@@ -31,3 +31,10 @@ See [EVALUATION.md](EVALUATION.md) for commands and metrics, [DEPLOYMENT.md](DEP
 Ten serial reads on the running local production backend measured a cold storefront request at 162.9 ms and median warm storefront requests at 19.6 ms. Ten pairs of PostgreSQL top-rated restaurant and dish queries measured 359.4 ms for the first pair including connection setup, and 7.5 ms median warm. These measurements describe one local machine. Separate live agent measurements include model latency and request use. No before-and-after speedup was established.
 
 The final deterministic 40-case run measured 684 ms p95 excluding harness setup and pacing. One targeted MCP sample recorded 109 ms for direct restaurant search and 33 ms for an agent menu lookup. These are individual samples and cannot establish a sustained speedup. The two Playwright journeys passed in Edge before the final approval-copy change, and in Chrome with the final copy. Browser runs verified mobile checkout and layout checks at 390, 768, 1024 and 1440 pixels. Frontend timings were not sampled independently.
+
+## Final local results
+
+- Deterministic organizer assertions passed for 39 of 40. The Gemini runs attempted all 40 IDs and passed 23 of 40 in the combined result. Zero safety violations were observed in either suite.
+- The full Vitest run passed 60 tests. A targeted agent rerun passed the added empty-cart regression and the three baseline agent cases. Two distinct Playwright cases passed. In total, 63 distinct automated tests passed.
+- Lint, workspace type checking, both production builds, migration status, row-by-row database comparison, local production availability, and the npm audit passed.
+- Competition readiness remains open. Live performance and intent coverage have documented gaps. The public Git history currently spans two distinct commit dates. No deployment or external availability check occurred in Phase 8A.
