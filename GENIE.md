@@ -1,8 +1,12 @@
 # Genie chat
 
-Run the API and web workspaces with `npm run dev:api` and `npm run dev:web`, then open `http://localhost:3000/genie`. Sign in with an existing account or use the local signup form. Configure `GEMINI_API_KEY` in the backend environment using a Google project with free-tier access and no paid billing. The default model is `gemini-2.5-flash` and `GENIE_MODEL` selects the model. Availability depends on the project and region. The runtime does not switch providers or models. [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) · [Gemini function calling](https://ai.google.dev/gemini-api/docs/function-calling)
+Run the API and web workspaces with `npm run dev:api` and `npm run dev:web`, then open `http://localhost:3000/genie`. Sign in with an existing account or use the local signup form. Configure `GEMINI_API_KEY` in the backend environment using an AI Studio project on the Free tier. Set `GENIE_MODEL=gemini-3.5-flash-lite` in an existing `.env` to replace the deprecated `gemini-2.5-flash` setting. New configurations use Gemini 3.5 Flash-Lite by default. Availability depends on the project and region. The runtime uses the configured model for each request. [Google's model migration notice](https://aistudio.google.com/docs/models/gemini-2.5-flash) · [Gemini 3.5 Flash-Lite pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite)
+
+After confirming the project's Free tier in AI Studio, run `npm run verify:gemini -- --confirm-free-tier`. This sends one structured function-call probe with zero retries and prints sanitized model, timing and token metrics. The browser suite runs with `npm run test:browser` and uses an explicitly labeled deterministic model fixture with real HTTP, MCP and PostgreSQL.
 
 The server bounds model retries, output tokens, tool calls, iterations, recent conversation size, total turn duration and concurrent turns through the settings in `.env.example`. The provider retries 429 and 503 responses with exponential backoff and jitter. Missing credentials, quota exhaustion and interrupted turns are surfaced to the caller.
+
+The signed-in page provides profile editing for city, diet, comma-separated allergens and budget. Sign out clears the in-memory browser session. To reopen conversation history after reloading the page, sign in again and select the saved conversation.
 
 ## Chat API
 
@@ -18,4 +22,6 @@ The agent credential permits catalog, cart, tracking and cancellation tools. For
 
 Server-sent events stream actions and the final assistant text. Gemini generation runs as bounded tool-call steps, with final text emitted after validation. The completion event reports returned token usage, model and turn latency, retry count, tool calls and success. Cost is unavailable. Approval and placement responses use the existing authenticated checkout API.
 
-Local deterministic model fixtures verify the integration against real PostgreSQL and the official MCP client. They do not establish how Gemini interprets the complete set of user phrasing or malicious catalog examples. Live verification requires a free-tier `GEMINI_API_KEY`. The full intent evaluation belongs to Phase 8.
+Google's model metadata endpoint returned HTTP 200 for `gemini-3.5-flash-lite` and advertised `generateContent`. That endpoint supplies no project billing-tier information. Live generation is pending confirmation of the key's project tier. There were zero live generation requests, no real-model scenario outcomes or constraint-violation measurements, and no live token, generation latency or cost measurements. Deterministic model fixtures verify integration behavior in separate suites. The full intent evaluation belongs to Phase 8.
+
+The headless Edge browser regression passed against the production Next.js build at a 390-pixel viewport. It verified that checkout had created zero orders before the user clicked Confirm and that the order ID displayed after confirmation matched PostgreSQL. [Full verification record](PROGRESS.md#phase-5-finalization)

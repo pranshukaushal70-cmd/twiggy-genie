@@ -14,7 +14,7 @@ export type ProviderRequest = {
   signal?: AbortSignal;
 };
 
-export function createGeminiProvider(options: ProviderOptions) {
+export function createGeminiProvider(options: ProviderOptions, fetcher?: typeof globalThis.fetch) {
   return {
     available: Boolean(options.GEMINI_API_KEY),
     model: options.GENIE_MODEL,
@@ -22,7 +22,7 @@ export function createGeminiProvider(options: ProviderOptions) {
       if (!options.GEMINI_API_KEY) {
         throw new ApiError(503, "PROVIDER_NOT_CONFIGURED", "Genie is unavailable because the model provider is not configured.");
       }
-      const google = createGoogleGenerativeAI({ apiKey: options.GEMINI_API_KEY });
+      const google = createGoogleGenerativeAI({ apiKey: options.GEMINI_API_KEY, fetch: fetcher });
       const timeout = AbortSignal.timeout(options.GENIE_TIMEOUT_MS);
       const abortSignal = request.signal ? AbortSignal.any([request.signal, timeout]) : timeout;
       const started = performance.now();
@@ -67,6 +67,10 @@ export function createGeminiProvider(options: ProviderOptions) {
         if (APICallError.isInstance(error)) {
           if (error.statusCode === 429) throw new ApiError(429, "PROVIDER_RATE_LIMITED", "The model quota was reached. Try again later.");
           if (error.statusCode === 401 || error.statusCode === 403) throw new ApiError(503, "PROVIDER_ACCESS_DENIED", "The Gemini key or project could not access this model.");
+          if (error.statusCode === 404) throw new ApiError(503, "PROVIDER_MODEL_UNAVAILABLE", "The configured Gemini model is unavailable to this project.");
+          if (error.statusCode === 400 && /API_KEY_INVALID|API_KEY_EXPIRED/.test(error.responseBody ?? "")) {
+            throw new ApiError(503, "PROVIDER_ACCESS_DENIED", "The Gemini key or project could not access this model.");
+          }
           if (error.statusCode === 503) throw new ApiError(503, "PROVIDER_UNAVAILABLE", "Gemini is temporarily unavailable.");
         }
         throw new ApiError(502, "PROVIDER_ERROR", "Genie could not reach the model provider. Please try again.");

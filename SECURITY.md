@@ -32,7 +32,7 @@ External MCP clients retain the eight public schemas and are responsible for obt
 
 ## Verification and limitations
 
-The dedicated security suite drives real HTTP, the official MCP SDK and isolated PostgreSQL schemas. It uses the organizer's malicious descriptions and additional disposable adversarial fixtures. The recorded checks cover deterministic backend behavior. Real-model prompt-injection evaluations await the Genie agent.
+The dedicated security suite drives real HTTP, the official MCP SDK and isolated PostgreSQL schemas. It uses the organizer's malicious descriptions and additional disposable adversarial fixtures. The recorded checks cover deterministic backend behavior. Live prompt-injection evaluation is pending confirmation of the Gemini project's Free tier.
 
 The catalog has no kitchen cross-contact, complete ingredient provenance or per-dish stock data. An empty declaration cannot establish absence. Broad tree-nut and shellfish aliases intentionally exclude their full organizer category. The dataset cannot verify distinct wheat or lactose restrictions. [FDA food allergy overview](https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/food-allergies)
 

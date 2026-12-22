@@ -67,7 +67,7 @@ The database stores the current status and next transition. The simulation accep
 
 ### Genie browser checkout
 
-Under `/api/genie/conversations/:conversationId/checkout`, call `POST /preview` for the summary, `POST /:approvalId/approve` after a user action, and `POST /:approvalId/place` to submit through MCP. Requests use the ordinary account bearer and configured frontend Origin. The approval body contains `approvalChallenge`, `version`, `totalPaise` and `decision: "approve"`. Above ₹2,000, use `decision: "approve_high_value"` and the returned `additionalApprovalChallenge` after a second explicit action. Placement accepts `approvalChallenge`. Bind the server to loopback or a wildcard address so its trusted client can reach its own MCP endpoint. The backend approval flow is ready for integration with the future Genie UI. [Security boundaries](SECURITY.md)
+Under `/api/genie/conversations/:conversationId/checkout`, call `POST /preview` for the summary, `POST /:approvalId/approve` after a user action, and `POST /:approvalId/place` to submit through MCP. Requests use the ordinary account bearer and configured frontend Origin. The approval body contains `approvalChallenge`, `version`, `totalPaise` and `decision: "approve"`. Above ₹2,000, use `decision: "approve_high_value"` and the returned `additionalApprovalChallenge` after a second explicit action. Placement accepts `approvalChallenge`. Bind the server to loopback or a wildcard address so its trusted client can reach its own MCP endpoint. The Genie chat page displays the preview and collects user approval. [Security boundaries](SECURITY.md)
 
 ## MCP server
 
@@ -86,7 +86,10 @@ npm run test:mcp
 npm run test:security
 npm run test:conversations
 npm run test:agent
+npm run test:browser
 npm run build
 ```
 
 The commerce suite drives the Express routes with Supertest and real PostgreSQL. It imports a subset of the local organizer data into a uniquely named test schema and removes only that schema afterward. It requires a loopback PostgreSQL connection, using `COMMERCE_TEST_DATABASE_URL` when set or the local `DATABASE_URL` otherwise.
+
+The browser suite uses an installed Chrome by default and an isolated PostgreSQL schema. Set `PLAYWRIGHT_BROWSER_CHANNEL=msedge` to use installed Edge. The Gemini smoke command and its Free-tier prerequisite are in the Genie guide. [Genie guide](GENIE.md)

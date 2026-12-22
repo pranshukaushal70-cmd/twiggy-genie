@@ -9,6 +9,7 @@ type Cart = { items: { dishId: string; name: string; quantity: number; lineTotal
   subtotalPaise: number; chargesPaise: number; totalPaise: number; version: number; delivery?: { etaMinutes: number } | null };
 type Preview = { approvalId: string; approvalChallenge: string; summary: Cart & { expiresAt: string; requiresAdditionalConfirmation: boolean } };
 type Option = { id: string; name: string; pricePaise: number; delivery: { etaMinutes: number } };
+type Profile = { city: string; diet: string; allergens: string[]; budgetPaise: number | null };
 const money = (paise: number) => '₹' + (paise / 100).toFixed(2);
 
 export default function GeniePage() {
@@ -17,6 +18,8 @@ export default function GeniePage() {
   const [password, setPassword] = useState("");
   const [city, setCity] = useState("Bengaluru");
   const [signup, setSignup] = useState(false);
+  const [profile, setProfile] = useState<Profile>();
+  const [editingProfile, setEditingProfile] = useState(false);
   const [conversations, setConversations] = useState<{ id: string; updatedAt: string }[]>([]);
   const [id, setId] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -46,11 +49,20 @@ export default function GeniePage() {
   function post(body: unknown): RequestInit { return { method: "POST", body: JSON.stringify(body) }; }
   function clearPreview() { setPreview(undefined); setExtra(""); }
   async function openConversation(next: string, bearer = token) {
-    const data = await (await api("/genie/conversations/" + next, {}, bearer)).json();
+    const [data, currentCart] = await Promise.all([
+      api("/genie/conversations/" + next, {}, bearer).then((response) => response.json()),
+      api("/cart", {}, bearer).then((response) => response.json()),
+    ]);
     setId(next);
     setMessages(data.messages);
     setReply(""); setTrace([]); setOptions([]); clearPreview();
-    setCart(await (await api("/cart", {}, bearer)).json());
+    setCart(currentCart);
+  }
+  async function selectConversation(next: string) {
+    setBusy(true); setError("");
+    try { await openConversation(next); }
+    catch (cause) { setError((cause as Error).message); }
+    finally { setBusy(false); }
   }
   async function auth(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
@@ -58,10 +70,31 @@ export default function GeniePage() {
       const path = signup ? "/auth/signup" : "/auth/login";
       const result = await (await api(path, post({ email, password, ...(signup && { profile: { city, diet: "veg", allergens: [] } }) }), "")).json();
       const list = (await (await api("/genie/conversations", {}, result.token)).json()).items;
+      setProfile(await (await api("/profile", {}, result.token)).json());
       setToken(result.token); setPassword(""); setConversations(list);
       if (list[0]) await openConversation(list[0].id, result.token);
     } catch (cause) { setError((cause as Error).message); }
     finally { setBusy(false); }
+  }
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const budget = String(fields.get("budget") || "").trim();
+    setBusy(true); setError("");
+    try {
+      const response = await api("/profile", { ...post({ city: fields.get("city"), diet: fields.get("diet"),
+        allergens: String(fields.get("allergens") || "").split(",").map((item) => item.trim()).filter(Boolean),
+        budgetPaise: budget ? Math.round(Number(budget) * 100) : null }), method: "PATCH" });
+      setProfile(await response.json());
+      setEditingProfile(false); clearPreview(); setOptions([]);
+      if (id) setCart(await (await api("/cart")).json());
+    } catch (cause) { setError((cause as Error).message); }
+    finally { setBusy(false); }
+  }
+  function logout() {
+    setToken(""); setEmail(""); setPassword(""); setSignup(false); setProfile(undefined); setEditingProfile(false);
+    setConversations([]); setId(""); setMessages([]); setReply(""); setTrace([]); setOptions([]);
+    setCart(undefined); setDraft(""); setError(""); clearPreview();
   }
   async function newConversation() {
     setBusy(true); setError("");
@@ -149,13 +182,26 @@ export default function GeniePage() {
     </form> : <>
       <div className="flex flex-wrap gap-3">
         <button className={button} disabled={busy} onClick={newConversation}>New chat</button>
-        <select className={field} aria-label="Conversation history" value={id} disabled={busy} onChange={(e) => {
-          void openConversation(e.target.value).catch((cause: Error) => setError(cause.message));
-        }}>
+        <button className={button} disabled={busy} onClick={() => setEditingProfile(!editingProfile)}>Profile</button>
+        <button className={button} disabled={busy} onClick={logout}>Sign out</button>
+        <select className={field} aria-label="Conversation history" value={id} disabled={busy} onChange={(e) => { void selectConversation(e.target.value); }}>
           <option value="" disabled>Select a chat</option>
           {conversations.map((item) => <option key={item.id} value={item.id}>{new Date(item.updatedAt).toLocaleString()} · {item.id.slice(0, 6)}</option>)}
         </select>
       </div>
+      {editingProfile && profile && <form onSubmit={saveProfile} className="grid max-w-md gap-3">
+        <label>Delivery city <select className={field} name="city" defaultValue={profile.city}>
+          {["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"].map((value) => <option key={value}>{value}</option>)}
+        </select></label>
+        <label>Diet <select className={field} name="diet" defaultValue={profile.diet}>
+          <option value="veg">Vegetarian</option><option value="jain">Jain</option>
+          <option value="eggetarian">Eggetarian</option><option value="nonveg">Nonvegetarian</option>
+        </select></label>
+        <label>Allergens (comma-separated) <input className={field} name="allergens" defaultValue={profile.allergens.join(", ")} /></label>
+        <label>Budget (INR) <input className={field} name="budget" type="number" min="0.01" step="0.01"
+          defaultValue={profile.budgetPaise === null ? "" : profile.budgetPaise / 100} /></label>
+        <button className={button} disabled={busy}>Save profile</button>
+      </form>}
       {id && <div className="grid gap-6 md:grid-cols-[2fr_1fr]">
         <section className="space-y-3">
           <div aria-live="polite" className="space-y-2">

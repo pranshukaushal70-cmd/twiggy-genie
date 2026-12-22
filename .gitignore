@@ -4,6 +4,7 @@ dist/
 coverage/
 *.tsbuildinfo
 next-env.d.ts
+/apps/web/AGENTS.md
 apps/backend/src/generated/
 .env*
 !.env.example

@@ -6,7 +6,7 @@
 | 2 | Account isolation, catalog, ETA, cart, and persisted orders | Complete |
 | 3 | Eight Streamable HTTP MCP tools and isolated evaluation tokens | Complete |
 | 4 | Deterministic guardrails, approval boundary and adversarial verification | Complete locally |
-| 5 | Streaming Gemini agent using the MCP tools | Local implementation and deterministic verification. Live model pending |
+| 5 | Streaming Gemini agent using the MCP tools | Implementation and local regression verification. Live generation pending Free-tier confirmation |
 | 6 | Responsive storefront, Genie, checkout, and tracking | Pending |
 | 7 | Voice, Hinglish, preference memory, and live updates | Pending |
 | 8 | Security and end-to-end tests, real-model evaluation and metrics | Pending |
@@ -60,4 +60,11 @@
 - Added the Gemini adapter, bounded tool loop, scoped MCP authorization, chat stream, authenticated conversation history and functional `/genie` page. Preview and placement retain their distinct authorization and browser approval paths.
 - Applied two additive conversation migrations. Prisma reported no drift. The 120 restaurants and 3,000 dishes remain present.
 - All 45 prior regressions and 7 new tests passed. New checks cover credential absence, conversation ownership, constraint carryover, deterministic model turns over real MCP HTTP, duplicate and cross-user turns, transport-level checkout scope denial and approved checkout.
-- A free-tier Gemini key was missing. Real model requests, token usage, cost and intent results are unavailable. [Genie setup and limitations](GENIE.md)
+- The initial implementation had no Gemini key. Finalization found a configured credential and Google returned HTTP 200 for the Gemini 3.5 Flash-Lite model metadata. The response did not establish the project billing tier. No generative requests were sent. [Genie setup and limitations](GENIE.md)
+
+## Phase 5 finalization
+
+- Changed the default Gemini model to Google's free-tier replacement for deprecated Gemini 2.5 Flash. Added an opt-in function-call probe and six provider regressions covering invalid credentials, unavailable models, retry bounds, deadline and malformed output. All 58 Vitest tests passed.
+- Polled real PostgreSQL with Prisma and checked all five migrations and the schema diff. The test database matched every imported field across all 120 restaurants and 3,000 dishes in the organizer files. The official MCP client verified `/api/eval/token`, `/mcp`, discovery of exactly eight public tools, and authenticated `view_cart`.
+- Added profile editing and sign-out to the minimal chat page. The first complete browser run reached simulated checkout and tracking but flagged an aborted cart read during navigation and a missing site icon. Conversation switches now wait for the cart before updating the chat view, and the app supplies its own icon.
+- The production browser rerun passed in headless Edge at a 390-pixel viewport. It covered registration, profile persistence, tool traces, recommendations, quantity and total updates, preview without placement, explicit approval, the stored simulated order ID, tracking, reopening saved chats after sign-in and sign-out. The rerun recorded no browser console errors or failed requests.

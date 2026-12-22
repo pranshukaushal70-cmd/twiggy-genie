@@ -20,7 +20,7 @@ const schema = z.object({
   GEMINI_API_KEY: z.string().min(1).optional(),
   GROQ_API_KEY: z.string().min(1).optional(),
   GENIE_PROVIDER: z.enum(["gemini"]).default("gemini"),
-  GENIE_MODEL: z.string().trim().min(1).max(100).default("gemini-2.5-flash"),
+  GENIE_MODEL: z.string().trim().min(1).max(100).default("gemini-3.5-flash-lite"),
   GENIE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(30000),
   GENIE_MAX_RETRIES: z.coerce.number().int().min(0).max(3).default(2),
   GENIE_MAX_ITERATIONS: z.coerce.number().int().min(1).max(12).default(6),

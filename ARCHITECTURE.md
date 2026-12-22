@@ -43,11 +43,13 @@ Updating the cart or account advances the revision. Checkout also compares a cur
 
 Genie chat stores private conversation history and structured context in PostgreSQL. The authenticated SSE route calls Gemini through a bounded provider loop. A short-lived MCP credential permits catalog, cart and order-management calls. A distinct preview credential and the browser approval boundary control order placement. [Genie guide](GENIE.md)
 
-Authenticated browser requests reach `/api/genie/conversations/:conversationId/checkout`. The backend invokes `preview_order` over loopback with a 60-second preview-only MCP credential. The transaction creates the confirmation and pending Genie approval together. The browser receives the summary and its challenge. The future agent must keep the approval challenge and all credentials out of model inputs and traces.
+Authenticated browser requests reach `/api/genie/conversations/:conversationId/checkout`. The backend invokes `preview_order` over loopback with a 60-second preview-only MCP credential. The transaction creates the confirmation and pending Genie approval together. The browser receives the summary and its challenge. Genie keeps the challenge and credentials out of model inputs and traces.
 
 The browser submits a typed approval event with the displayed total, cart revision and challenge. A high-value order requires a second event with the separate challenge returned after first approval. Trusted code then requests any needed high-value checkout confirmation and invokes `place_order` over MCP with a checkout-scoped credential for that approval. The transaction independently rechecks the approval, caller, conversation, cart revision, payable amount, current policy and expiry. A replacement preview supersedes earlier approvals in that conversation.
 
 Ordinary REST and MCP checkout cannot consume Genie-linked confirmations. External MCP clients keep the original checkout flow with their ordinary bearer and are responsible for human consent. See the [security threat model](SECURITY.md) for browser and credential boundaries.
+
+The Playwright suite builds the production Next.js bundle with a loopback test API URL. Express, stateless MCP and PostgreSQL run with a disposable schema. Only the provider is replaced, so the suite exercises browser-to-database behavior independently of model interpretation. [Genie guide](GENIE.md)
 
 ## Deployment and trade-offs
 

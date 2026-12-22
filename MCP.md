@@ -47,6 +47,8 @@ In VS Code, use a private user configuration or `.vscode/mcp.json` with a passwo
 
 The backend's SDK [client adapter](apps/backend/src/mcp/client.ts) accepts the endpoint, bearer token and optional abort signal, and returns a connected SDK client. The caller owns the connection and closes it. The adapter does not follow redirects or automatically retry tool mutations.
 
+Phase 5 finalization verified the evaluation-token response and discovery of the eight tools through the official SDK over loopback HTTP. The Genie browser test uses the same transport with a deterministic model fixture. [Genie verification](GENIE.md)
+
 ## Tools and schemas
 
 `tools/list` publishes each JSON Schema. The [Zod contracts](apps/backend/src/mcp/contracts.ts) also validate actual results. Input objects reject extra fields. Catalog output omits restaurant descriptions. Menu allergens are the organizer's declared list. Eligibility also uses explicit ingredient terms, the profile, and any additional requested allergy exclusions. The dataset has no cross-contact or per-dish stock data. `available` describes whether the restaurant is accepting orders at that time. Ordering from another city is blocked even if a client browsed its menu.

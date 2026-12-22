@@ -9,3 +9,6 @@ Phase 4 used Codex to audit deterministic policy, implement the persisted approv
 Phase 5 used Codex for provider integration, restricted MCP orchestration, conversation storage, chat streaming, UI and deterministic test fixtures. The fixtures exercise the real database and MCP transport. A Gemini key was unavailable, so live model calls were not measured.
 
 The operator should independently review the security boundaries and be ready to explain the account-scoped bearer checks, stateless SDK transport, catalog filtering, and atomic checkout during the walkthrough. No human code review is recorded here.
+# Phase 5 finalization
+
+Codex added profile and sign-out controls, provider error regression tests, an opt-in Gemini probe and a Playwright browser fixture backed by real MCP and PostgreSQL. The fixture supplies deterministic model responses. Google model metadata and generative model responses are recorded separately.

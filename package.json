@@ -21,6 +21,8 @@
     "test:security": "vitest run apps/backend/src/security.integration.test.ts --testTimeout 15000",
     "test:conversations": "vitest run apps/backend/src/genie/conversations.integration.test.ts --testTimeout 15000",
     "test:agent": "vitest run apps/backend/src/genie/chat.integration.test.ts",
+    "test:browser": "playwright test",
+    "verify:gemini": "node apps/backend/scripts/verify-gemini.ts",
     "db:generate": "npm run db:generate -w @twiggy/backend",
     "db:migrate": "npm run db:migrate -w @twiggy/backend",
     "db:seed": "npm run db:seed -w @twiggy/backend",
@@ -29,6 +31,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
+    "@playwright/test": "^1.66.1",
     "eslint": "^9.39.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.50.0",
