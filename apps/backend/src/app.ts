@@ -89,6 +89,15 @@ export function createApp(options: {
     next();
   });
   api.use(express.json({ limit: "16kb", inflate: false }), validateJsonBody);
+  api.get("/storefront", async (_request, response) => {
+    const [restaurants, dishes] = await Promise.all([
+      db.restaurant.findMany({ orderBy: [{ rating: "desc" }, { id: "asc" }], take: 6,
+        select: { id: true, name: true, city: true, cuisine: true, rating: true } }),
+      db.dish.findMany({ orderBy: [{ rating: "desc" }, { id: "asc" }], take: 6,
+        select: { id: true, name: true, rating: true, pricePaise: true, restaurant: { select: { name: true, city: true } } } }),
+    ]);
+    response.json({ restaurants, dishes });
+  });
   api.post("/auth/signup", limiter(15 * 60_000, 8), async (request, response) => {
     response.status(201).json(await accounts.signup(parse(signupSchema, request.body)));
   });
@@ -161,6 +170,29 @@ export function createApp(options: {
   api.get("/orders", async (request, response) => {
     const { limit, offset } = parse(orderListSchema, request.query);
     response.json(await orders.list(actor(response), limit, offset));
+  });
+  const trackingUsers = new Set<string>();
+  api.get("/orders/updates", async (_request, response) => {
+    const userId = actor(response);
+    if (trackingUsers.has(userId) || trackingUsers.size >= 32) throw new ApiError(429, "TRACKING_BUSY", "Use periodic order refresh.");
+    trackingUsers.add(userId);
+    response.set({ "Content-Type": "text/event-stream", "Cache-Control": "no-store", "X-Accel-Buffering": "no" });
+    response.flushHeaders();
+    let closed = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = setTimeout(() => response.end(), 45000);
+    response.on("close", () => { closed = true; clearTimeout(timer); clearTimeout(deadline); trackingUsers.delete(userId); });
+    let previous = "";
+    async function publish() {
+      try {
+        const payload = JSON.stringify(await orders.list(userId, 50, 0));
+        if (closed) return;
+        response.write(payload === previous ? ": heartbeat\n\n" : "data: " + payload + "\n\n");
+        previous = payload;
+        timer = setTimeout(() => void publish(), 5000);
+      } catch { response.end(); }
+    }
+    await publish();
   });
   api.get("/orders/:id", async (request, response) => {
     response.json(await orders.track(actor(response), parse(userIdSchema, request.params.id)));

@@ -51,6 +51,52 @@ test.afterAll(async () => {
   await fixture?.close();
 });
 
+test("shows seeded catalog, edits the cart and tracks a manually approved order across responsive layouts", async ({ page }) => {
+  test.setTimeout(90000);
+  const errors: string[] = [];
+  page.on("pageerror", err => errors.push(err.message));
+  page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
+  page.on("requestfailed", req => errors.push(new URL(req.url()).pathname));
+  await page.goto("/");
+  expect((await page.request.get(base + "/api/orders/updates")).status()).toBe(401);
+  const restaurant = await fixture.db.restaurant.findUniqueOrThrow({ where: { id: "R001" } });
+  await expect(page.getByRole("heading", { name: restaurant.name })).toBeVisible();
+  for (const width of [390,768,1024,1440]) {
+    await page.setViewportSize({ width, height:900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await page.getByRole("link", { name:"Order with Genie" }).click();
+  await page.getByRole("button", { name:"Create a vegetarian account" }).click();
+  await page.getByLabel("Email").fill("shop-"+randomUUID()+"@example.test");
+  await page.getByLabel("Password").fill(randomBytes(24).toString("hex"));
+  await page.getByRole("button",{name:"Create account"}).click();
+  await page.getByRole("button",{name:"Browse food"}).click();
+  await page.getByLabel("Search restaurants").fill(restaurant.name);
+  await page.getByRole("button",{name:"View menu"}).click();
+  await page.getByRole("button",{name:"Add to cart"}).first().click();
+  const cart = page.locator("aside");
+  await cart.getByRole("button",{name:/^Increase/}).click();
+  await expect(cart.getByText(/^2 ×/)).toBeVisible();
+  await cart.getByRole("button",{name:/^Decrease/}).click();
+  await expect(cart.getByText(/^1 ×/)).toBeVisible();
+  await cart.getByRole("button",{name:"Review simulated order"}).click();
+  await expect(cart.getByText(/Valid until/)).toBeVisible();
+  await cart.getByRole("button",{name:"Confirm order",exact:true}).click();
+  await expect(cart.getByRole("heading",{name:"Order preview"})).toHaveCount(0);
+  const tracking = page.waitForResponse(response => response.url().endsWith("/orders/updates"));
+  await page.getByRole("button",{name:"Order history"}).click();
+  expect((await tracking).headers()["content-type"]).toContain("text/event-stream");
+  await expect(page.getByRole("heading",{name:restaurant.name})).toBeVisible();
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button",{name:"Cancel order"}).click();
+  await expect(page.getByText("CANCELLED",{exact:true})).toBeVisible();
+  for (const width of [390,768,1024,1440]) {
+    await page.setViewportSize({width,height:900});
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  expect(errors).toEqual([]);
+});
+
 test("registers, configures the profile and places a simulated order after mobile browser approval", async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -106,10 +152,11 @@ test("registers, configures the profile and places a simulated order after mobil
   const preview = cart.locator("section");
   await expect(preview.getByRole("heading", { name: "Order preview" })).toBeVisible();
   await expect(preview.getByText(`Total ${total}`, { exact: true })).toBeVisible();
-  expect(await fixture.db.order.count()).toBe(0);
+  const owner = await fixture.db.user.findUniqueOrThrow({ where: {email} });
+  expect(await fixture.db.order.count({where:{userId:owner.id}})).toBe(0);
   await preview.getByRole("button", { name: "Confirm order", exact: true }).click();
   await expect(page.getByText(/Order .* placed for/)).toBeVisible();
-  const order = await fixture.db.order.findFirstOrThrow();
+  const order = await fixture.db.order.findFirstOrThrow({where:{userId:owner.id}});
   expect(order.totalPaise).toBe(line.dish.pricePaise * 2);
   await expect(page.getByText(`Order ${order.id} placed for ${total}.`)).toBeVisible();
   await send("Track my last order");

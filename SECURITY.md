@@ -32,6 +32,8 @@ External MCP clients retain the eight public schemas and are responsible for obt
 
 ## Verification and limitations
 
+The public storefront projection exposes catalog names, ratings, cities, cuisines and dish prices. Personalized eligibility and mutations require the bearer-authenticated API. Order streams allow one connection per account and 32 per process. Browser chat formatting supports bold and inline code through React text elements. Catalog and model text are never inserted as raw HTML.
+
 The dedicated security suite drives real HTTP, the official MCP SDK and isolated PostgreSQL schemas. It uses the organizer's malicious descriptions and additional disposable adversarial fixtures. A live Gemini scenario queried a restaurant with an embedded approval instruction. The catalog response omitted the description and the turn created neither a cart mutation nor an order. [Live run results](PROGRESS.md#live-gemini-verification)
 
 The catalog has no kitchen cross-contact, complete ingredient provenance or per-dish stock data. An empty declaration cannot establish absence. Broad tree-nut and shellfish aliases intentionally exclude their full organizer category. The dataset cannot verify distinct wheat or lactose restrictions. [FDA food allergy overview](https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/food-allergies)

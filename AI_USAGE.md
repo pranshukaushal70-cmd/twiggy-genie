@@ -11,6 +11,8 @@ Phase 5 used Codex for provider integration, restricted MCP orchestration, conve
 The operator should independently review the security boundaries and be ready to explain the account-scoped bearer checks, stateless SDK transport, catalog filtering, and atomic checkout during the walkthrough. No human code review is recorded here.
 # Phase 5 finalization
 
+Codex subsequently implemented the Phase 6 storefront and authenticated ordering workspace, including local browser automation with a deterministic provider. No live model results were inferred from browser tests.
+
 Codex added profile and sign-out controls, provider error regression tests, an opt-in Gemini probe and a Playwright browser fixture backed by real MCP and PostgreSQL. The fixture supplies deterministic model responses. Google model metadata and generative model responses are recorded separately.
 
 The project owner confirmed Free-tier billing in Google AI Studio before Codex ran real Gemini generation. Live verification used synthetic accounts, a disposable PostgreSQL schema, and catalog records from the local organizer files. [Live run results](PROGRESS.md#live-gemini-verification)

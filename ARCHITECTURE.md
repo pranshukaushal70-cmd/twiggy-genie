@@ -53,4 +53,6 @@ The Playwright suite builds the production Next.js bundle with a loopback test A
 
 ## Deployment and trade-offs
 
+The Next.js landing page reads bounded, public catalog projections from Express. The signed-in workspace uses the existing authenticated catalog, cart, profile and approval services. Order history opens a bearer-authenticated fetch stream to `/api/orders/updates`. The stream reads only the owner's orders, sends changes or heartbeats, and releases its slot after 45 seconds or on disconnect. The UI falls back to polling while visible.
+
 The API binds to loopback by default. A later public deployment should expose it through HTTPS and configure its exact frontend origin, trusted proxy, and process-independent limits where needed. PostgreSQL stores carts, confirmations and orders, so stateless MCP requests are independent of a particular API process. Current limits are process-local. The current transport has no resumable SSE session, and the catalog provides simulated ETA and availability estimates. The [MCP guide](MCP.md) describes client and confirmation limitations.

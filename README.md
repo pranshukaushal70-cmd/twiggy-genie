@@ -1,5 +1,7 @@
 # Twiggy Genie
 
+Open the storefront at `http://localhost:3000` and the Genie workspace at `/genie`. The landing page lists restaurants and top-rated dishes from the imported database. Sign in to browse menus filtered by your preferences, edit your cart, confirm simulated orders or follow their progress. Direct entry routes include `/restaurants`, `/orders`, `/cart`, `/profile`, `/login` and `/signup`. The browser keeps its access token in memory.
+
 Twiggy Genie is an AI-powered food ordering project for the India AI Open Round 2. The workspace contains a Next.js frontend, an Express backend, and shared TypeScript schemas. See [project progress](PROGRESS.md) for implementation and verification status.
 
 ## Local setup

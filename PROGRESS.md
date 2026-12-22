@@ -7,7 +7,7 @@
 | 3 | Eight Streamable HTTP MCP tools and isolated evaluation tokens | Complete |
 | 4 | Deterministic guardrails, approval boundary and adversarial verification | Complete locally |
 | 5 | Streaming Gemini agent using the MCP tools | Live Gemini smoke and browser regression passed |
-| 6 | Responsive storefront, Genie, checkout, and tracking | Pending |
+| 6 | Responsive storefront, Genie, checkout, and tracking | Implemented and verified locally |
 | 7 | Voice, Hinglish, preference memory, and live updates | Pending |
 | 8 | Security and end-to-end tests, real-model evaluation and metrics | Pending |
 | 9 | Architecture, screenshots, verified limitations and AI disclosure | Pending |
@@ -85,3 +85,11 @@ The eight distinct checks eventually passed. The recommendation checks validated
 The initial harness incorrectly expected recommendations for sesame, which has no dataset allergen label. The corrected harness validates supported exclusions and keeps a separate fail-closed sesame check. Tracking initially exhausted the runner's 24-request cap after the backend had a valid result. Tracking and cancellation now complete directly from the authoritative result, with a deterministic regression for the saved provider call. The high-value harness initially expected the wrong cart endpoint HTTP status and passed once corrected.
 
 Across the three agent runs, SSE instrumentation reported 49 tool calls and turn latency from 1,358 to 55,133 ms. One real retry recovered during quantity editing. The quota was never exhausted. Fixture tests cover 429, invalid credentials, deadlines, malformed responses and retry limits. Billing cost was not measured. These are smoke results, with the larger evaluation reserved for Phase 8.
+
+## Phase 6 storefront verification
+
+The storefront shows top-rated restaurants and dishes from the imported catalog. Signed-in shoppers can search restaurants and menus, filter cuisines, edit quantities, review server-calculated totals, approve a simulated order, track it, and cancel an eligible order. Profile editing includes a delivery address. The workspace reuses the existing Genie conversation, confirmation and high-value approval services.
+
+All 58 Vitest tests and two single-worker Playwright tests passed. Headless Edge verified chat and checkout on mobile, and checked storefront and order-history overflow at widths 390, 768, 1024 and 1440. The additional browser journey verified seeded menu data, quantity edits, approval, authenticated SSE and cancellation. Lint, workspace type checking, frontend and backend production builds passed. Prisma reported five applied migrations and no drift. A read-only comparison confirmed all 120 restaurants and 3,000 dishes matched the organizer records. No new Gemini calls were needed.
+
+Local limitations include an in-memory browser login, a 50-order history window, and six-second visible-tab polling after a tracking stream closes. Restaurant popularity on the storefront is represented by actual catalog ratings. Other browser engines, physical devices and production hosting remain unverified.
