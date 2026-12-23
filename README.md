@@ -103,3 +103,7 @@ The commerce suite drives the Express routes with Supertest and real PostgreSQL.
 The browser suite uses an installed Chrome by default and an isolated PostgreSQL schema. Set `PLAYWRIGHT_BROWSER_CHANNEL=msedge` to use installed Edge. The Gemini smoke command and its Free-tier prerequisite are in the Genie guide. [Genie guide](GENIE.md)
 
 Real Gemini 3.5 Flash-Lite verification exercised constrained recommendations and simulated checkout over the same MCP transport used in production. The live results and the initial failures are recorded in the progress log. [Live Gemini results](PROGRESS.md#live-gemini-verification)
+
+## Deployment status
+
+The production configuration and built-service rehearsal are documented in [DEPLOYMENT.md](DEPLOYMENT.md). No public service or new cloud database has been created and no deployment cost has been incurred. The existing Neon project was left untouched. Cloud provisioning and public publication remain pending action-time authorization in the connected provider UI.

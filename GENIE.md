@@ -35,3 +35,7 @@ Server-sent events stream actions and the final assistant text. Gemini generatio
 Google returned HTTP 200 for model metadata and advertised `generateContent`. The project owner independently confirmed the configured key's Free tier and authorized real generation. The probe received a structured tool call from `gemini-3.5-flash-lite` in 8,648 ms with 41 input and 8 output tokens. Deterministic provider and browser fixtures remain separate from live results. The full intent evaluation belongs to Phase 8. [Live run results](PROGRESS.md#live-gemini-verification)
 
 The headless Edge browser regression passed against the production Next.js build at a 390-pixel viewport. It verified that checkout had created zero orders before the user clicked Confirm and that the order ID displayed after confirmation matched PostgreSQL. [Full verification record](PROGRESS.md#phase-5-finalization)
+
+## Phase 8B cloud status
+
+The local production build starts successfully and the deployed configuration keeps Gemini credentials server-side. No production Gemini endpoint is available yet because the new cloud services and database have not been provisioned. Preserve the Free-tier key and configure it only in the backend's server-side secret environment after the provider review confirms a $0 plan. [Deployment runbook](DEPLOYMENT.md)

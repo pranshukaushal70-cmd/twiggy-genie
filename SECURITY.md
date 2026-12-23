@@ -46,6 +46,12 @@ The catalog has no kitchen cross-contact, complete ingredient provenance or per-
 
 Ordinary account tokens expire after one hour and have no per-token revocation list. Rate limits are process-local. Evaluation accounts and confirmation records persist. Production deployment requires HTTPS and a verified proxy and rate-limit configuration. Orders are simulated and there is no payment integration.
 
+## Phase 8B deployment posture
+
+No public API, frontend, or database currently exists. Production secrets are defined only as server-side Render environment variables; `NEXT_PUBLIC_API_URL` is the only browser-visible deployment value. Runtime database connections should use the Neon pooled TLS URL (`DATABASE_URL`) with a bounded five-connection application pool, while Prisma DDL uses a direct TLS URL (`DIRECT_URL`). The repository stores neither URL. Production disables periodic order polling; owner-scoped order reads advance persisted status on demand so an idle API does not wake database compute.
+
+Render request limits are process-local and can reset with sleep/redeploy; they are not a distributed abuse-control layer. Neon Free quota, service sleep, provider access and deployment account eligibility remain external risks. No artificial keep-alive traffic is used. A backend restart does not revoke JWTs until their configured expiry, and there is no account-wide token revocation store. Restaurant allergen metadata cannot establish kitchen cross-contact safety; the app must not claim a medical guarantee. See [deployment status](DEPLOYMENT.md).
+
 ## Responsible disclosure
 
 Use private vulnerability reporting on GitHub if available, or contact the repository maintainer privately. Include the affected version, impact and sanitized evidence. Keep credentials, personal data and unpublished competition files out of reports. Give the maintainer time to investigate before public disclosure. [GitHub security page](https://github.com/pranshukaushal70-cmd/twiggy-genie/security)

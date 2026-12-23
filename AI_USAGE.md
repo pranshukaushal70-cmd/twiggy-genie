@@ -22,3 +22,7 @@ Codex subsequently implemented the Phase 6 storefront and authenticated ordering
 Codex added profile and sign-out controls, provider error regression tests, an opt-in Gemini probe and a Playwright browser fixture backed by real MCP and PostgreSQL. The fixture supplies deterministic model responses. Google model metadata and generative model responses are recorded separately.
 
 The project owner confirmed Free-tier billing in Google AI Studio before Codex ran real Gemini generation. Live verification used synthetic accounts, a disposable PostgreSQL schema, and catalog records from the local organizer files. [Live run results](PROGRESS.md#live-gemini-verification)
+
+## Phase 8B
+
+Codex reviewed the Render and Neon dashboards, prepared the Render Blueprint and an official-MCP deployment smoke script, disabled idle production database polling, and separated pooled runtime DB access from direct migration access. The local rehearsal and regression results are documented in `PROGRESS.md` and `DEPLOYMENT.md`. Provider dashboards were inspected read-only; no service or cloud database was created, no credential was copied into the repository, and no production claim was inferred from local tests.

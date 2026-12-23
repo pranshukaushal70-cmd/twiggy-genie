@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: twiggy-genie-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build -w @twiggy/backend
+    startCommand: npm run start -w @twiggy/backend
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+  - type: web
+    name: twiggy-genie-web
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build -w @twiggy/web
+    startCommand: npm run start -w @twiggy/web -- --hostname 0.0.0.0
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_API_URL
+        sync: false

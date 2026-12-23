@@ -34,7 +34,7 @@ export async function createTestDatabase(restaurantIds: string[]) {
     const cli = fileURLToPath(new URL("../../../node_modules/prisma/build/index.js", import.meta.url));
     const backend = fileURLToPath(new URL("../", import.meta.url));
     execFileSync(process.execPath, [cli, "migrate", "deploy"], {
-      cwd: backend, env: { ...process.env, DATABASE_URL: connectionString }, stdio: "pipe",
+      cwd: backend, env: { ...process.env, DATABASE_URL: connectionString, DIRECT_URL: connectionString }, stdio: "pipe",
     });
     const dataset = await readDataset(fileURLToPath(new URL("../../../data/twiggy_genie_v1/", import.meta.url)));
     const ids = new Set(restaurantIds);

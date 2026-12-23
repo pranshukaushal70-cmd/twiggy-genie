@@ -115,3 +115,7 @@ The Genie browser flow uses backend-only scoped credentials. A Genie-linked prev
 The local endpoint uses a 16 KB JSON limit, bounded JSON structures, per-IP and per-user request limits, and browser Origin validation. It has no session to resume and no standalone SSE stream. Client cancellation can stop a request before it starts a mutation. Disconnecting or cancelling after a transaction has started does not guarantee rollback. After a lost response, check state and avoid blindly resending mutations.
 
 Run `npm run test:mcp` for the real HTTP and PostgreSQL suite. See [project progress](PROGRESS.md) for the recorded verification. The database suite uses a fresh local schema. The evaluation accounts themselves are persistent until data is intentionally cleaned up, while their tokens expire.
+
+## Phase 8B public endpoint status
+
+The production MCP origin is not yet available. The local built-backend smoke test uses the official TypeScript SDK and verifies authenticated protocol negotiation and discovery of exactly these eight tools. The Render Blueprint preserves stateless Streamable HTTP at `/mcp`; external HTTPS and streaming verification remain pending service provisioning. See [DEPLOYMENT.md](DEPLOYMENT.md).

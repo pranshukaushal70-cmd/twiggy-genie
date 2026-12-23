@@ -24,6 +24,7 @@
     "test:browser": "playwright test",
     "verify:gemini": "node apps/backend/scripts/verify-gemini.ts",
     "eval:organizer": "node evaluations/run.mts",
+    "smoke:deployment": "node apps/backend/scripts/smoke-deployment.ts",
     "db:generate": "npm run db:generate -w @twiggy/backend",
     "db:migrate": "npm run db:migrate -w @twiggy/backend",
     "db:seed": "npm run db:seed -w @twiggy/backend",

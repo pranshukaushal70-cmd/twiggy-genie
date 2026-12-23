@@ -15,14 +15,16 @@ const { app, orders } = createApp({
 const server = app.listen(env.PORT, env.HOST, () => console.info(`Twiggy API listening on ${env.HOST}:${env.PORT}`));
 
 let runningTick: Promise<void> | undefined;
-const timer = setInterval(() => {
+// Production order reads advance persisted state on demand, so an idle service
+// does not keep a sleeping PostgreSQL compute active.
+const timer = env.NODE_ENV === "production" ? undefined : setInterval(() => {
   runningTick ??= orders.tick().catch(() => {
     console.error("Order status simulation failed. It will retry on the next interval.");
   }).finally(() => {
     runningTick = undefined;
   });
 }, 5000);
-timer.unref();
+timer?.unref();
 
 function close() {
   clearInterval(timer);
