@@ -2,6 +2,8 @@
 
 ## Current verified status
 
+Neon Free production import completed with the existing catalog. A field-by-field check matched all 120 restaurants and 3,000 dishes, with zero mismatches, duplicate IDs, or orphan dishes. All five migrations are applied and Prisma reported no schema drift. The 40 intents remain in the source dataset and are not stored in the application schema. Catalog import now uses idempotent `createMany(skipDuplicates)` batches (250 restaurants, 500 dishes) to avoid thousands of sequential requests. Three focused regression tests passed. Lint passed; backend, web, and shared type checks passed sequentially with a 2 GB Node heap for backend. A previous parallel workspace check exhausted Node memory; sequential execution resolved it. No Render deployment has occurred.
+
 No public services or new database have been created. The signed-in Render workspace showed a `Twiggy-Genie` project with no active services. The signed-in Neon organization already contains an unrelated project named `kaushal`; it was left untouched. The dashboard showed 0 CU-hours for the month and 0.03 GB organization storage, with usage metrics subject to delay. No deployment cost has been incurred. The authenticated provider UI requires action-time approval before creating a database and publishing public services; the next user action is a single confirmation to create the new free resources and publish the app. Do not reuse `kaushal`.
 
 The public plan descriptions advertise $0 services without a payment card. Account-specific eligibility and final free-plan selection must still be checked on the resource creation review screen. Do not continue if it requests a card, billing, an upgrade, or a paid option.
@@ -45,7 +47,7 @@ The local production rehearsal uses a fresh isolated PostgreSQL schema, starts t
 
 ## Current limitations
 
-- External service provisioning is pending action-time user authorization in the connected browser.
+- The user explicitly confirmed Neon Free provisioning, two Render Free services and public deployment on December 23, 2026. Provisioning is currently blocked by browser control: the browser access host is unavailable, and native Chrome actions return its accessibility text while screenshots remain on VS Code. No successful resource creation has been observed. Restore browser control and inspect resources again before creating anything.
 - Neon access exists, but its existing project is unrelated and was not modified. A new production database and connection strings do not yet exist.
 - No public frontend, API, or MCP URL exists. External MCP, streaming, cold-start, and production Gemini checks are therefore pending.
 - Free-tier eligibility through January 31, 2027 cannot be guaranteed; quotas, sleep, account limits, and provider policies can change.

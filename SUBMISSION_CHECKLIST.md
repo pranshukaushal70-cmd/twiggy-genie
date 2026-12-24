@@ -26,3 +26,10 @@ See [EVALUATION.md](EVALUATION.md) for the fresh run and its remaining failures 
 3. Add a grounded recommendation and review the cart. Show its exact simulated total and click approval. For high-value checkout, demonstrate that the first approval alone cannot place the order.
 4. Open Orders and show status updates. Cancel a still-eligible simulated order.
 5. Connect an official MCP SDK client using the [MCP guide](MCP.md). Show discovery and a read-only tool call. Summarize the evidence from [EVALUATION.md](EVALUATION.md).
+# Phase 8B checkpoint
+
+- [x] Neon catalog field comparison: 120 restaurants, 3,000 dishes; zero mismatches, duplicates, or orphan dishes.
+- [x] Five migrations applied; Prisma drift check clean.
+- [x] Three focused seed/verifier tests passed; lint and sequential TypeScript checks passed.
+- [x] Both Render Free services configured for Singapore in `render.yaml`.
+- [ ] Public Render deployment and external endpoint verification.

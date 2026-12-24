@@ -3,6 +3,7 @@ services:
     name: twiggy-genie-api
     runtime: node
     plan: free
+    region: singapore
     buildCommand: npm ci --include=dev && npm run build -w @twiggy/backend
     startCommand: npm run start -w @twiggy/backend
     healthCheckPath: /health
@@ -27,6 +28,7 @@ services:
     name: twiggy-genie-web
     runtime: node
     plan: free
+    region: singapore
     buildCommand: npm ci --include=dev && npm run build -w @twiggy/web
     startCommand: npm run start -w @twiggy/web -- --hostname 0.0.0.0
     envVars:
