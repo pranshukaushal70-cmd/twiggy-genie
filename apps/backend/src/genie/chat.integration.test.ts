@@ -40,12 +40,12 @@ async function generate({ messages, instructions }: ProviderRequest): Promise<Mo
 }
 
 beforeAll(async () => {
-  fixture = await createTestDatabase(["R001"]);
+  fixture = await createTestDatabase(["R001", "R003", "R004", "R021"]);
   const { app } = createApp({
     db: fixture.db, jwtSecret: signingKey, frontendOrigin: origin,
     clock: () => new Date("2026-12-21T07:00:00Z"),
     genieMcpEndpoint: () => base + "/mcp",
-    genieProvider: { model: "deterministic-test-fixture", available: true, generate },
+    genieProvider: { kind: "deterministic", model: "deterministic-test-fixture", available: true, generate },
   });
   server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -68,8 +68,8 @@ function post(path: string, body: object, token?: string) {
   } });
 }
 
-async function setup() {
-  const login = await post("/eval/token", { diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 900 });
+async function setup(profile = { diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 900 }) {
+  const login = await post("/eval/token", profile);
   const { token } = await login.json();
   const { id } = await (await post("/genie/conversations", {}, token)).json();
   return { token, path: "/genie/conversations/" + id };
@@ -89,7 +89,14 @@ test("streams scoped MCP results, retains the requested budget and places only a
   const search = await turn(path, token, "Find dosa under 400");
   expect(search[0]?.type).toBe("message_start");
   expect(search.some(({ type }) => type === "recommendations")).toBe(true);
-  expect(search.at(-1)?.data).toMatchObject({ success: true, model: "deterministic-test-fixture", inputTokens: 10 });
+  expect(search.at(-1)?.data).toMatchObject({ success: true, provider: "deterministic", model: null, calls: 0, providerRequests: 0, inputTokens: null });
+  expect(search.at(-1)?.data.modelInvocations).toBeGreaterThan(0);
+  expect(search.at(-1)?.data.toolCalls).toBeGreaterThan(0);
+  const stored = await fixture.db.conversationMessage.findFirst({
+    where: { conversationId: path.split("/").at(-1), role: "assistant" }, orderBy: { createdAt: "desc" },
+  });
+  expect(stored?.metadata).toMatchObject({ provider: "deterministic", providerRequests: 0, model: null,
+    inputTokens: null, outputTokens: null, modelInvocations: expect.any(Number), toolCalls: expect.any(Number) });
   const edited = await turn(path, token, "Add D0001");
   expect(edited.find(({ type }) => type === "cart_updated")?.data.totalPaise).toBe(34300);
   expect(edited.filter(({ type, data }) => type === "tool_started" && data.tool === "get_menu")).toHaveLength(1);
@@ -108,7 +115,7 @@ test("streams scoped MCP results, retains the requested budget and places only a
   expect((await post(checkoutPath + "/place", { approvalChallenge }, token)).status).toBe(409);
   const tracked = await turn(path, token, "Track my last order");
   expect(tracked.find(({ type }) => type === "order_status")?.data).toMatchObject({ status: "PLACED" });
-  expect(tracked.at(-1)?.data).toMatchObject({ success: true, inputTokens: 10 });
+  expect(tracked.at(-1)?.data).toMatchObject({ success: true, provider: "deterministic", providerRequests: 0, inputTokens: null });
 }, 30000);
 
 test("rejects model placement and does not replay or accept another user's turn", async () => {
@@ -141,9 +148,36 @@ test("resolves short ordering and clarification patterns without a provider requ
   const order = await turn(path, token, "Masala Dosa for two");
   const summary = order.find(({type})=>type==="order_preview")?.data.summary;
   expect(summary?.items[0]?.quantity).toBe(2);
+  expect(order.at(-1)?.data).toMatchObject({ provider: "deterministic", model: null, calls: 0 });
   expect(order.at(-1)?.data.inputTokens).toBeNull();
   expect(await fixture.db.order.count({where:{confirmation:{userId:createAccounts(fixture.db,signingKey).authenticate("Bearer "+token)}}})).toBe(0);
 }, 30000);
+
+test("explains unavailable named dishes and offers only locally grounded alternatives", async () => {
+  const {path,token}=await setup({diet:"nonveg",allergens:[],city:"Delhi",budget:500});
+  const events=await turn(path,token,"chicken biryani for two");
+  const response=events.find(({type})=>type==="assistant_delta")?.data.text as string;
+  const alternatives=events.find(({type})=>type==="recommendations")?.data.items as Array<{id:string;pricePaise:number}>;
+  expect(response).toContain("chicken biryani is unavailable in Delhi");
+  expect(alternatives.length).toBeGreaterThan(0);
+  expect(alternatives.every(item=>item.pricePaise*2<=50000)).toBe(true);
+  expect(events.some(({type})=>type==="approval_required")).toBe(false);
+  expect(events.at(-1)?.data).toMatchObject({provider:"deterministic",model:null,calls:0,providerRequests:0});
+  expect(events.at(-1)?.data.toolCalls).toBeGreaterThan(0);
+},30000);
+
+test("supplemental available-city chicken biryani for two produces a safe checkout preview", async () => {
+  const {path,token}=await setup({diet:"nonveg",allergens:[],city:"Hyderabad",budget:1000});
+  const ordersBefore=await fixture.db.order.count();
+  const events=await turn(path,token,"chicken biryani for two");
+  const preview=events.find(({type})=>type==="order_preview")?.data;
+  expect(preview?.summary.items).toHaveLength(1);
+  expect(preview?.summary.items[0]).toMatchObject({quantity:2});
+  expect(preview?.summary.items[0].name.toLowerCase()).toContain("chicken biryani");
+  expect(preview?.summary.totalPaise).toBeLessThanOrEqual(100000);
+  expect(events.some(({type})=>type==="approval_required")).toBe(true);
+  expect(await fixture.db.order.count()).toBe(ordersBefore);
+},30000);
 
 test("declines a named allergen conflict without adding a dish", async () => {
   const {path,token}=await setup();

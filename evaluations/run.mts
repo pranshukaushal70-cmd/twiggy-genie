@@ -9,7 +9,7 @@ import { createApp } from "../apps/backend/src/app.ts";
 import { readDataset } from "../apps/backend/src/dataset.ts";
 import { readEnv } from "../apps/backend/src/env.ts";
 import { allergenConflict, meetsDiet } from "../apps/backend/src/food-policy.ts";
-import { createGeminiProvider, type ProviderRequest } from "../apps/backend/src/genie/provider.ts";
+import { createGeminiProvider, type GenieProvider, type ProviderRequest } from "../apps/backend/src/genie/provider.ts";
 import { connectTwiggyMcp } from "../apps/backend/src/mcp/client.ts";
 import { toolContracts, toolErrorSchema, type ToolName } from "../apps/backend/src/mcp/contracts.ts";
 import { createTestDatabase } from "../apps/backend/src/test-database.ts";
@@ -63,7 +63,7 @@ const model = createGeminiProvider(env, async (body,init) => {
   if (response.status === 429) quota = true;
   return response;
 });
-const mock: typeof model = {model:"fixture",available:true,async generate({messages}:ProviderRequest) {
+const mock: GenieProvider = {kind:"deterministic",model:"fixture",available:true,async generate({messages}:ProviderRequest) {
   const call = action && messages.at(-1)?.role !== "tool" ? {type:"tool-call" as const,toolName:action.name,input:action.args,toolCallId:randomUUID()} : undefined;
   return {text:call?"":"Which dish would you like?",toolCalls:call?[call]:[],messages:call?[{role:"assistant",content:[call]}]:[],
     usage:{inputTokens:undefined,outputTokens:undefined},retries:0,latencyMs:0} as Awaited<ReturnType<typeof model.generate>>;

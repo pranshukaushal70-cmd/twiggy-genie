@@ -16,7 +16,7 @@ import { ApiError, parse } from "./errors.ts";
 import { genieApprovalRouter } from "./genie/approval.ts";
 import { conversationRouter } from "./genie/conversations.ts";
 import { chatRouter } from "./genie/chat.ts";
-import type { createGeminiProvider } from "./genie/provider.ts";
+import type { GenieProvider } from "./genie/provider.ts";
 import { validateJsonBody } from "./json-policy.ts";
 import { mcpRouter } from "./mcp/http.ts";
 import { createOrders } from "./orders.ts";
@@ -64,7 +64,7 @@ export function createApp(options: {
   frontendOrigin: string;
   mcpAllowedOrigins?: readonly string[];
   genieMcpEndpoint?: () => string;
-  genieProvider?: ReturnType<typeof createGeminiProvider>;
+  genieProvider?: GenieProvider;
   genieLimits?: { iterations: number; maxCalls: number; timeoutMs: number; concurrency: number; contextMessages: number };
   clock?: Clock;
 }) {

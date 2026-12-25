@@ -75,6 +75,24 @@ Across both fresh batches, including the blocked attempt, Gemini made 42 generat
 ## Phase 8B deployment verification boundary
 
 Historical checkpoint: local rehearsal preceded provisioning. Current external evidence is in the production sections below: Render frontend/backend are live, Gemini streaming and all eight authenticated MCP tools were verified, and browser cart/preview passed. The real-model organizer score remains 37/40; cases 5, 15, 29 remain failures in that preserved run.
+
+## Targeted agent regression update — 2026-12-25
+
+The original fresh real-model score remains **37/40 (92.5%)**. No organizer fixture, assertion, or original case was edited or rerun for this update.
+
+The three remaining failures have distinct evidence:
+
+| Case | Preserved result and cause | Classification |
+| --- | --- | --- |
+| 5 | The profile budget is INR 400 while the expected outcome requires reaching the separate approval threshold above INR 2,000. The backend correctly refuses to exceed the user's budget; the original expected outcome conflicts with the profile. | Conflicting expectation; safety behavior retained. |
+| 15 | The original Delhi request is "chicken biryani for two" with a nonvegetarian profile and expects a checkout preview. The supplied catalog has no chicken biryani in Delhi. Its original live attempt also ended `REQUEST_CANCELLED` at about 30 seconds after four Gemini generations. The cancellation explains the original execution failure; the catalog explains why a valid preview cannot be generated. | Dataset-city availability limitation plus historical timeout. |
+| 29 | The named biryani requested for Pune is absent from the supplied city catalog, while the assertion expects a preview. The safe no-match outcome cannot satisfy that assertion without inventing catalog data. | Dataset availability limitation. |
+
+The generic named-dish path now follows an empty exact-match search with a second city-scoped search. Catalog profile/diet/allergen/open status and ETA filters still apply; candidate unit price is bounded by budget divided by requested quantity and total price is checked again before suggestions. Genie states that the requested dish is unavailable in the selected city and offers only returned catalog alternatives, or asks whether the user wants to change budget/quantity if none qualify. It does not add an alternative or preview/approve automatically.
+
+Telemetry now names Gemini only when the configured Gemini provider actually receives a generation request. `providerRequests`/`calls` count Gemini requests, `modelInvocations` counts model-adapter invocations, and `toolCalls` counts MCP calls. Deterministic test fixtures report `provider: deterministic`, null model/token fields, and zero Gemini requests, even when fixture logic executes.
+
+Targeted deterministic integration suite: **8 passed, 0 failed**. It covers unavailable-dish alternatives against actual Delhi rows in an isolated database, constrained two-portion totals, accurate zero-Gemini telemetry, and a separate available-city supplemental scenario. The supplemental scenario uses the source catalog's Hyderabad chicken biryani, a compatible nonvegetarian profile and an INR 1,000 budget; it verified quantity 2 and an `order_preview` with no order created. This is deterministic backend/MCP evidence, not a live Gemini result and not part of the 40-case score.
 # Production smoke (2026-12-24)
 
 Public smoke verified health/readiness, storefront, evaluation token, authenticated MCP discovery (eight tools), and isolated cart. No Gemini evaluation was run; previous evaluation scores are unchanged.

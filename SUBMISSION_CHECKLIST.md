@@ -7,7 +7,7 @@
 - [x] Deterministic and live evaluation evidence with distinct scopes and known gaps.
 - [ ] Verify five distinct days of meaningful development. The Phase 7 baseline contained commits on December 21 and 22, 2026. Confirm the final public history without changing commit dates.
 - [ ] Check the authenticated portal for any requirements absent from the local brief.
-- [ ] Create a new Neon Free database and the two Render Free services after action-time authorization; verify public HTTPS, MCP and SSE. Monitor availability through January 31, 2027. No public URLs currently exist.
+- [x] Public Render Free frontend/backend and Neon Free database verified: [frontend](https://twiggy-genie-web-ohbm.onrender.com), [backend](https://twiggy-genie-api-f51x.onrender.com), [MCP](https://twiggy-genie-api-f51x.onrender.com/mcp). See deployment evidence and cold-start limitation in [DEPLOYMENT.md](DEPLOYMENT.md).
 - [ ] Submit after the remaining requirements are verified. The authenticated portal deadline was reported as December 27, 2026 at 11:59 PM IST. An earlier public rules page gave December 26. Use December 26 as the readiness target.
 
 See [EVALUATION.md](EVALUATION.md) for the fresh run and its remaining failures before presenting the demo.
@@ -17,7 +17,7 @@ See [EVALUATION.md](EVALUATION.md) for the fresh run and its remaining failures 
 - [x] Local production build and isolated-schema API/Next rehearsal passed.
 - [x] Official MCP SDK discovered all eight authenticated tools locally.
 - [x] Existing local database still has five applied migrations and 120 restaurants/3,000 dishes.
-- [ ] Cloud provisioning and external smoke checks; see [DEPLOYMENT.md](DEPLOYMENT.md). The existing Neon project was not reused.
+- [x] Cloud provisioning and external smoke checks; see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Demo walkthrough
 

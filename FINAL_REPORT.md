@@ -67,3 +67,11 @@ Production cart journey passed on 2026-12-25: authenticated isolated user, strea
 ## Current summary
 
 Render and Neon are deployed and production Gemini is confirmed. Authenticated MCP discovery listed all eight tools. Production browser verified registration, streamed recommendations, Add to Cart, quantity updates, removal and simulated preview (?92, about 25 minutes). No actual order was confirmed. Neon has 120 restaurants and 3,000 field-matched dishes, five migrations and no drift. Evaluation is 37/40; see EVALUATION.md. Nutrition data and Render Free cold starts remain limitations.
+
+## Targeted agent correction — 2026-12-25
+
+The preserved original real-model evaluation is still 37/40. Case 5 is a conflicting budget/expected-high-value-approval case (INR 400 profile versus an approval threshold strictly above INR 2,000). Case 15's original Delhi chicken-biryani-for-two preview expectation is unsupported by the city catalog; the original attempt additionally timed out as `REQUEST_CANCELLED` at approximately 30 seconds after four Gemini generations. Case 29 likewise expects a preview for a biryani absent from Pune's supplied catalog. These organizer results remain failed; no source intent or assertion was changed.
+
+The follow-up implementation explains city unavailability and offers only real, open, locally returned alternatives that pass the user's profile filters and can satisfy the requested quantity within budget. Stream telemetry separates actual Gemini provider requests, deterministic adapter invocations and MCP tool calls, so deterministic paths no longer masquerade as Gemini generations. Eight focused agent integration tests passed. A separate isolated Hyderabad test selected an actual catalog chicken biryani for quantity two and verified a simulated checkout preview; the order count did not change. This supplemental result is not a real-model evaluation or an update to 37/40.
+
+Verification: 8/8 focused agent integration tests passed; backend, web and shared TypeScript checks passed sequentially; ESLint passed; backend and web production builds passed. Gitleaks 8.30.1 scanned 22 commits with redaction and found no leaks; git diff --check passed. No deployment or original evaluation rerun was performed.

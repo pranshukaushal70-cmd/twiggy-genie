@@ -16,6 +16,7 @@ export type ProviderRequest = {
 
 export function createGeminiProvider(options: ProviderOptions, fetcher?: typeof globalThis.fetch) {
   return {
+    kind: "gemini" as const,
     available: Boolean(options.GEMINI_API_KEY),
     model: options.GENIE_MODEL,
     async generate(request: ProviderRequest) {
@@ -85,3 +86,7 @@ export function createGeminiProvider(options: ProviderOptions, fetcher?: typeof 
     },
   };
 }
+
+export type GenieProvider = Omit<ReturnType<typeof createGeminiProvider>, "kind"> & {
+  kind: "gemini" | "deterministic";
+};

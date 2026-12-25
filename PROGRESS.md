@@ -160,3 +160,14 @@ Condition-based production Playwright verification now passed for add, quantity 
 ## Current consolidated status — 2026-12-25
 
 This status supersedes earlier pre-deployment checkpoints. Render frontend/backend and Neon are deployed. Neon field comparison matched 120 restaurants and 3,000 dishes, with all five migrations and no drift. Authenticated MCP discovery listed eight tools. Production Gemini streaming and budget follow-up passed. Browser verified registration, recommendations, cart add, quantity totals ?92??184??92, removal/empty state and simulated ?92 preview (~25-minute ETA). No order/payment was created. Real-model evaluation is 37/40; cases 5, 15 and 29 remain failed. Nutrition data is absent and Render Free may cold-start.
+
+## Targeted unavailable-dish and telemetry correction â€” 2026-12-25
+
+Preserved the original 37/40 live score and did not rerun the original Case 15 or the full suite. A bounded fallback catalog search now gives an explicit city-unavailable message and up to three profile-safe alternatives only when each item's server-returned price multiplied by requested quantity stays within profile and conversational budgets. Existing city, open status, diet, allergen and ETA filters remain authoritative. Empty alternatives produce clarification, not an invented recommendation or preview.
+
+Fixed telemetry: MCP tool calls had been treated as evidence of Gemini use, and a fixture model name could be emitted as the provider. Events now separate actual Gemini providerRequests/calls, modelInvocations, and MCP toolCalls. Deterministic execution emits no Gemini model or token claim.
+
+Historical failures: Case 5 combines an INR 400 budget with an expectation requiring checkout above INR 2,000; budget enforcement remains intact. Case 15 requests Delhi chicken biryani for two although the source catalog has none in Delhi; its original live run also ended REQUEST_CANCELLED around 30 seconds after four Gemini generations. Case 29's requested Pune biryani is absent from the supplied city catalog. Original cases and assertions remain unchanged.
+
+Focused agent integration tests: 8 passed, including grounded Delhi alternatives under a two-portion cap, deterministic telemetry, and a separate available Hyderabad chicken-biryani scenario with a compatible nonvegetarian profile. That isolated test verified quantity two and simulated order_preview; it created no order. It is not a Gemini run or part of the organizer score. Final lint/type/build results follow below.
+Verification for this correction: focused agent integration 8/8 passed; backend, web and shared TypeScript checks passed sequentially (backend with the 2 GB heap setting); ESLint passed; backend bundle and standalone Next.js production build passed; Gitleaks 8.30.1 scanned 22 commits with redaction and found no leaks; git diff --check passed. No production deployment, database import, original case rerun, or order was performed.

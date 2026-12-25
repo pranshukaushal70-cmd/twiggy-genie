@@ -2,6 +2,8 @@
 
 Production: [Storefront](https://twiggy-genie-web-ohbm.onrender.com), [API](https://twiggy-genie-api-f51x.onrender.com), [MCP](https://twiggy-genie-api-f51x.onrender.com/mcp). Production verified: real Gemini streaming, authenticated discovery of eight MCP tools, registration, budget context follow-up, recommendation Add to Cart, quantity changes, removal, server totals ₹92→₹184→₹92, and simulated ₹92 checkout preview (about 25 minutes). No order was confirmed. Neon field comparison matched 120 restaurants and 3,000 dishes. Render Free cold starts remain possible.
 
+Latest agent regressions distinguish Gemini requests from deterministic model-fixture invocations and MCP tool calls. An unavailable named dish now receives a clear city-specific response with catalog-backed alternatives filtered by profile safety and the requested quantity budget. A separate deterministic integration scenario verifies an actually available Hyderabad chicken biryani for two reaches a simulated checkout preview; it does not create an order and is not part of the original 40-case score. See [EVALUATION.md](EVALUATION.md).
+
 See [agent failure analysis](AGENT_FAILURES.md) for the relationship between the live evaluation failures and the Phase 8A+ changes.
 
 See the [verification report](FINAL_REPORT.md), [submission checklist and demo](SUBMISSION_CHECKLIST.md), and [deployment runbook](DEPLOYMENT.md) for the competition handoff.
