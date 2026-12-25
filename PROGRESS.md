@@ -146,3 +146,6 @@ Retried with a temporary sequential runner and 120-second response timeout. Vege
 ## Browser verification — 2026-12-25
 
 Initial production navigation returned HTTP 502; bounded retry returned HTTP 200. Playwright registered an isolated account and opened catalog browsing and Genie navigation at 390px. No overflow or console/network errors were observed. Chat streaming, cart and checkout remain unverified; no order created.
+## Production browser journey — 2026-12-25
+
+Playwright/Chrome on 390px: landing HTTP 200 after bounded retry; isolated account registration passed; Genie chat streamed a completed recommendation response with 12 rendered entries; a budget-reduction follow-up also completed. The journey stopped at cart addition because recommendation rows render as plain `<li>` text and expose no add control (`ol li button` locator timed out after 30 seconds). Therefore cart quantity/removal, checkout preview, and sanitized preview screenshot remain unverified. Chat screenshot exists locally under ignored `test-results/production-chat.png`; it is not committed. No order was placed and the browser reported no console/page errors.

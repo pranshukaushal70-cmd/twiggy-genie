@@ -37,3 +37,5 @@ See [EVALUATION.md](EVALUATION.md) for the fresh run and its remaining failures 
 - [ ] Production Gemini conversation and full checkout/browser journey.
 - [x] Production landing, isolated registration, Genie navigation and mobile catalog entry verified after a transient HTTP 502; no overflow or browser errors.
 - [ ] Production chat streaming, cart and checkout browser journey.
+- [x] Production landing, isolated registration, Genie streaming, recommendations, budget follow-up at 390px.
+- [ ] Add-to-cart control on recommendation results; cart and preview browser verification blocked by missing control.

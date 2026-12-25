@@ -59,3 +59,4 @@ Three additional production turns completed: budget/context update, 30-minute ET
 # Browser verification — 2026-12-25
 
 Initial production Chrome navigation returned HTTP 502; a bounded retry returned HTTP 200. Playwright registered an isolated account, navigated to Genie and opened catalog browsing at 390px. No overflow or browser errors were observed. Chat streaming/cart/checkout remain unverified; no order occurred.
+Production browser journey (2026-12-25) passed landing, test registration, streamed recommendations (12 rows), and budget follow-up at mobile width. Cart add controls are absent from recommendation rows, blocking cart quantity/removal and checkout preview. No order was placed; one local ignored chat screenshot was captured.
