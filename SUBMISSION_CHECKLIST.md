@@ -33,3 +33,7 @@ See [EVALUATION.md](EVALUATION.md) for the fresh run and its remaining failures 
 - [x] Three focused seed/verifier tests passed; lint and sequential TypeScript checks passed.
 - [x] Both Render Free services configured for Singapore in `render.yaml`.
 - [ ] Public Render deployment and external endpoint verification.
+- [x] Public smoke: frontend/API, readiness, evaluation token, eight authenticated MCP tools, isolated cart.
+- [ ] Production Gemini conversation and full checkout/browser journey.
+- [x] Production landing, isolated registration, Genie navigation and mobile catalog entry verified after a transient HTTP 502; no overflow or browser errors.
+- [ ] Production chat streaming, cart and checkout browser journey.

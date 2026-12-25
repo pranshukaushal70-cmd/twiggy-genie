@@ -119,3 +119,6 @@ Run `npm run test:mcp` for the real HTTP and PostgreSQL suite. See [project prog
 ## Phase 8B public endpoint status
 
 The production MCP origin is not yet available. The local built-backend smoke test uses the official TypeScript SDK and verifies authenticated protocol negotiation and discovery of exactly these eight tools. The Render Blueprint preserves stateless Streamable HTTP at `/mcp`; external HTTPS and streaming verification remain pending service provisioning. See [DEPLOYMENT.md](DEPLOYMENT.md).
+# Public endpoint
+
+Production MCP endpoint: `https://twiggy-genie-api-f51x.onrender.com/mcp`. Official SDK smoke authenticated with a fresh evaluation token and listed all eight tools on 2026-12-24.

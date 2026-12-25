@@ -1,5 +1,7 @@
 # Twiggy Genie verification report
 
+Production smoke (2026-12-24): frontend https://twiggy-genie-web-ohbm.onrender.com; backend https://twiggy-genie-api-f51x.onrender.com; MCP at `/mcp`. Health/readiness, storefront, evaluation token, authenticated discovery of eight tools and isolated empty cart passed. Initial health latency 7,587 ms. Gemini chat and checkout were not exercised.
+
 Twiggy Genie combines a Next.js storefront, TypeScript Express services, Prisma/PostgreSQL, the official MCP SDK and Gemini. The signed-in experience covers discovery, chat, cart, simulated checkout and order tracking. [Architecture diagram and flows](ARCHITECTURE.md)
 
 ## Confirmed requirements
@@ -51,3 +53,9 @@ The fresh run passed 37 of 40, with zero observed safety violations and 16.88-se
 # Phase 8B database and deployment preparation update
 
 Neon Free now contains the original catalog: a row-by-row field comparison matched all 120 restaurants and 3,000 dishes with zero mismatches, duplicates, or orphan dishes. All five migrations are applied and Prisma reports no drift. The source contains 40 intents; the database schema has no intent table. The seed uses idempotent parent-first batches of 250 restaurants and 500 dishes. Three focused tests passed; lint passed; backend, web, and shared type checks passed sequentially with a 2 GB Node heap for backend. Render is not deployed. `render.yaml` specifies both services on the Free plan in Singapore.
+# Production Gemini query update — 2026-12-24
+
+Three additional production turns completed: budget/context update, 30-minute ETA, and impossible complete meal under ₹10. All returned HTTP 200 and completion metadata named Gemini `gemini-3.5-flash-lite`. The same-conversation budget update returned recommendations priced ₹92–₹143 under ₹150; ETA results were within 30 minutes; impossible budget returned no recommendations and a clarification. Reported application elapsed values were 162, 323, 179, and 422 ms (including the initial budget turn); these unexpectedly low values are not treated as reliable provider latency. Catalog has no protein nutrition metadata, preventing independent validation of “high-protein.”
+# Browser verification — 2026-12-25
+
+Initial production Chrome navigation returned HTTP 502; a bounded retry returned HTTP 200. Playwright registered an isolated account, navigated to Genie and opened catalog browsing at 390px. No overflow or browser errors were observed. Chat streaming/cart/checkout remain unverified; no order occurred.
