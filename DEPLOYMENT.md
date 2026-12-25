@@ -56,3 +56,11 @@ The local production rehearsal uses a fresh isolated PostgreSQL schema, starts t
 - Production URLs exist and are recorded above. Free-tier availability through January 31, 2027 is not guaranteed; cold starts and quotas remain limitations.
 - Free-tier eligibility through January 31, 2027 cannot be guaranteed; quotas, sleep, account limits, and provider policies can change.
 - No deployment cost has been incurred. The plan target is INR 0; account review must be stopped if any payment details or paid choice are requested.
+
+## Production verification after b59e602 — 2026-12-25
+
+The public backend returned HTTP 200 for a fresh isolated evaluation user in Delhi (nonvegetarian, no allergens, INR 500 budget) asking `chicken biryani for two`. The response explicitly said chicken biryani is unavailable in Delhi and returned three actual catalog dishes from R021: D0522 Pav Bhaji (Regular), unit INR 92 / two INR 184; D0505 Vada Pav, unit INR 92 / two INR 184; D0508 Bhel Puri (Regular), unit INR 138 / two INR 276. All totals are within INR 500. No cart item, preview or order was created. Wall-clock was 5,635 ms; SSE completion latency was 3,678 ms. Telemetry was `provider=deterministic`, `providerRequests=0`, `modelInvocations=0`, `toolCalls=3`, null model and token fields. This directly verifies the no-false-Gemini telemetry behavior in production.
+
+A separate isolated Hyderabad evaluation user (nonvegetarian, INR 1,000 budget) requested the same dish. HTTP 200 produced a simulated preview for source dish D1898 at R076, Hyderabadi Chicken Biryani (Combo), unit INR 286, quantity 2, total INR 572. Preview required approval; the test stopped before approval and no order was placed. Wall-clock was 2,402 ms; SSE completion was 2,173 ms; telemetry had zero Gemini requests and four MCP tool calls.
+
+A fresh production Chrome context registered an isolated account and displayed the Delhi alternatives. Desktop and 390px mobile screenshots were captured at `test-results/production-unavailable-alternatives-desktop.png` and `test-results/production-unavailable-alternatives-mobile.png`; these are ignored local artifacts. The browser check reported no console or failed-request errors. Public responses show the backend behavior from b59e602 is live; the Render dashboard deployment ID was not independently read.
