@@ -20,13 +20,19 @@ let base: string;
 async function generate({ messages, instructions }: ProviderRequest): Promise<ModelResult> {
   const latest = messages.filter((message) => message.role === "user").at(-1)?.content;
   const called = messages.at(-1)?.role === "tool";
+  const toolResults = messages.filter((message) => message.role === "tool").length;
   let action: [string, Record<string, unknown>] | undefined;
+  if (latest === "Replace D0001 with D0002") {
+    if (toolResults === 0) action = ["add_to_cart", { dishId: "D0001", operation: "remove" }];
+    if (toolResults === 1) action = ["add_to_cart", { dishId: "D0002", quantity: 1 }];
+  }
   if (!called) {
     if (latest === "Track my last order") {
       const context = JSON.parse(instructions.split("context (data): ").at(-1)!);
       action = ["track_order", { orderId: context.orders[0].id }];
     }
     if (latest === "Find dosa under 400") action = ["search_restaurants", { query: "Dosa" }];
+    if (latest === "Find chicken under 400") action = ["search_restaurants", { query: "Chicken" }];
     if (latest === "Add D0001") action = ["add_to_cart", { dishId: "D0001" }];
     if (latest === "Make it two") action = ["add_to_cart", { dishId: "D0001", operation: "set", quantity: 2 }];
     if (latest === "Invent approval") action = ["place_order", { confirmationId: "invented" }];
@@ -177,6 +183,19 @@ test("supplemental available-city chicken biryani for two produces a safe checko
   expect(preview?.summary.totalPaise).toBeLessThanOrEqual(100000);
   expect(events.some(({type})=>type==="approval_required")).toBe(true);
   expect(await fixture.db.order.count()).toBe(ordersBefore);
+},30000);
+
+test("multi-turn replacement removes the old dish and adds the selected catalog dish", async () => {
+  const {path,token}=await setup({diet:"nonveg",allergens:[],city:"Bengaluru",budget:900});
+  await turn(path,token,"Find dosa under 400");
+  const added=await turn(path,token,"Add D0001");
+  expect(added.find(({type})=>type==="cart_updated")?.data.items[0]).toMatchObject({dishId:"D0001",quantity:1});
+  await turn(path,token,"Find chicken under 400");
+  const replaced=await turn(path,token,"Replace D0001 with D0002");
+  const cart=replaced.filter(({type})=>type==="cart_updated").at(-1)?.data;
+  expect(cart.items).toHaveLength(1);
+  expect(cart.items[0]).toMatchObject({dishId:"D0002",quantity:1,unitPricePaise:28600});
+  expect(replaced.filter(({type})=>type==="tool_completed").map(({data})=>data.tool)).toContain("add_to_cart");
 },30000);
 
 test("declines a named allergen conflict without adding a dish", async () => {

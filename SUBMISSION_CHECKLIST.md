@@ -8,19 +8,35 @@
 - [x] Submission package drafted in [SUBMISSION_PACKAGE.md](SUBMISSION_PACKAGE.md); it preserves the 37/40 real-model result and states limitations.
 - [x] 3–5 minute interaction script drafted in [DEMO_SCRIPT.md](DEMO_SCRIPT.md).
 - [x] Existing sanitized screenshots identified in the demo script; evidence remains local under ignored `test-results/`.
-- [ ] Verify five distinct days of meaningful development. The Phase 7 baseline contained commits on December 21 and 22, 2026. Confirm the final public history without changing commit dates.
 - [ ] Check the authenticated portal for any requirements absent from the local brief.
 - [x] Public Render Free frontend/backend and Neon Free database verified: [frontend](https://twiggy-genie-web-ohbm.onrender.com), [backend](https://twiggy-genie-api-f51x.onrender.com), [MCP](https://twiggy-genie-api-f51x.onrender.com/mcp). See deployment evidence and cold-start limitation in [DEPLOYMENT.md](DEPLOYMENT.md).
 - [x] Real-model evaluation documented as 37/40 (92.5%) with Cases 5, 15 and 29 and the nutrition-data limitation disclosed.
+- [x] Official M1–M6 requirements mapped in `SUBMISSION_PACKAGE.md`; README now includes success, observed violations, average calls, latency, cost status, safe test-access instructions and AI usage disclosure.
+- [x] Public repository creation time checked from GitHub metadata: 2026-12-21 21:58:35 IST, after the stated 21 December 00:00 IST threshold.
+- [x] No shared test credentials included; UI self-registration and fresh `/api/eval/token` access are documented.
 - [ ] Record the demonstration video and review it for credentials/personal information before upload.
 - [ ] Confirm that the portal accepts the listed screenshots and attach the reviewed files if requested.
 - [ ] Verify live availability near submission time; Render Free cold starts/sleep may affect access.
-- [ ] Confirm current portal deadline and any five-distinct-day commit-history requirement in the organizer portal; do not infer these from repository notes alone.
+- [ ] Confirm the current portal deadline and final attachment requirements before submission.
+- [ ] Continue monitoring service accessibility through 31 January 2027; free-tier uptime is not guaranteed.
 - [ ] Submit only after the portal requirements, deadline, required attachments and repository-history condition are confirmed.
 
 See [EVALUATION.md](EVALUATION.md) for the fresh run and its remaining failures before presenting the demo.
 
-## Phase 8B checkpoint
+## Official rubric status summary
+
+| Requirement | Status |
+| --- | --- |
+| M1 Authentication/profile/isolation | Signup/login, address, diet, allergen and isolation are implemented. Budget is stored and enforced when set, but nullable and not prefilled; a required non-null default budget remains unverified. |
+| M2 Commerce API and simulator | Implemented and covered by API/MCP/security tests, including ETA calculation and closed-restaurant rejection. |
+| M3 Remote authenticated MCP | Implemented; all eight tools discovered using the official MCP SDK against the deployed endpoint. Confirmation validation is covered by integration/security tests. |
+| M4 Genie ordering and approval | Streaming, multi-turn cart editing, clarification, preview and explicit approval are implemented. Production was verified through preview; final production placement/lifecycle was not exercised. |
+| M5 Deterministic guardrails | Diet, allergens, budget, catalog grounding, confirmation and high-value approval controls are implemented and tested. Kitchen cross-contact cannot be inferred from catalog data. |
+| M6 Intent evaluation/reporting | 40 original cases were run; real-model result is 37/40 (92.5%), with 0 observed constraint violations. README reports average calls, latency and cost status. Three failures remain documented. |
+
+The rubric table describes repository evidence, not an independent organizer certification. The only identified M1 ambiguity is whether “default budget” requires a non-null value on every new profile; the current implementation permits a user to leave it unset.
+
+## Historical Phase 8B checkpoints (superseded by current status above)
 
 - [x] Local production build and isolated-schema API/Next rehearsal passed.
 - [x] Official MCP SDK discovered all eight authenticated tools locally.
@@ -29,7 +45,7 @@ See [EVALUATION.md](EVALUATION.md) for the fresh run and its remaining failures 
 
 ## Demo walkthrough
 
-Use [DEMO_SCRIPT.md](DEMO_SCRIPT.md). Show catalog-backed streamed recommendations, cart quantity and total changes, then a simulated checkout preview. Stop before final confirmation; production order confirmation and lifecycle remain unverified. The full authenticated official rubric has not been reviewed, so complete rubric compliance is not claimed.
+Use [DEMO_SCRIPT.md](DEMO_SCRIPT.md). Show catalog-backed streamed recommendations, cart quantity and total changes, then a simulated checkout preview. Stop before final confirmation; production order confirmation and lifecycle remain unverified. The available official rubric is mapped above and in `SUBMISSION_PACKAGE.md`; full compliance is not claimed because profile budget defaults and some production lifecycle behavior remain unverified.
 # Phase 8B checkpoint
 
 - [x] Neon catalog field comparison: 120 restaurants, 3,000 dishes; zero mismatches, duplicates, or orphan dishes.

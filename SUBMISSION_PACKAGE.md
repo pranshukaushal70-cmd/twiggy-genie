@@ -113,8 +113,31 @@ The eight public authenticated MCP tools are:
 - [x] Evaluation score and limitations stated without changing the original results.
 - [ ] Compare against the complete authenticated organizer rubric when available.
 - [ ] Record and review the final 3–5 minute demonstration video before submission.
-- [ ] Confirm current portal deadline and any five-distinct-day commit-history requirement in the organizer portal; do not infer these from repository notes alone.
+- [ ] Confirm the current portal deadline and final attachment requirements before submission.
 - [ ] Submit the entry through the organizer portal. No submission has been made.
+
+## Official rubric traceability
+
+| Requirement | Status and evidence |
+| --- | --- |
+| M1 — signup/login, address, diet, allergens, default budget and isolation | Signup/login, address, diet, allergen, and per-user isolation behavior are implemented and tested; production registration was browser-verified. The profile budget is persisted and enforced when configured, but is nullable and has no prefilled numeric default. If the rubric requires every new account to start with a non-null default budget, that detail remains a compliance gap; no amount is invented here. No shared production test login is published; use `/signup` or the fresh evaluation-token flow. |
+| M2 — cuisine/veg/price/rating/ETA filters, menus, cart, orders, closed-restaurant rejection and status simulator | Implemented in catalog/cart/orders services. `apps/backend/src/commerce.integration.test.ts`, `mcp.integration.test.ts` and security tests cover filters, closed restaurants, ownership and lifecycle transitions. ETA uses prep time plus distance-based travel; without saved coordinates it uses the documented approximate city-center fallback. |
+| M3 — remote Streamable HTTP, bearer auth, typed schemas, exact eight tools, confirmation validation and external client | Public `/mcp`; exact names listed above. Production discovery was verified with the official MCP SDK and a fresh evaluation token. Integration/security tests cover missing, malformed, expired, replayed and scoped confirmations. |
+| M4 — natural-language ordering through the same MCP tools, multi-turn quantity/replacement, clarification, preview and approval | Implemented. `chat.integration.test.ts` includes quantity-two preview, explicit approval boundary and a targeted multi-turn replacement test. Production verified streaming, budget follow-up, cart edits and preview; production order confirmation was deliberately not submitted. |
+| M5 — code-enforced diet/allergen/budget, prompt-injection defense and second approval above INR 2,000 | Enforced in backend services. `security.integration.test.ts` contains allergen/diet/profile-overrides, adversarial catalog text, budget and approval/replay cases. Catalog metadata cannot establish kitchen cross-contact. |
+| M6 — at least 25 original intents, README evaluation metrics | All 40 original intents have an end-to-end live evaluation record. README reports 37/40 success, zero observed constraint violations, 2.95 recorded calls/case, 3,816 ms mean case latency, 16.88 s p95 and cost as not measured. Original failures remain visible. |
+
+## Good-to-have and bonus status
+
+- **Streaming and readable tool traces:** implemented and production browser-verified.
+- **Preference memory from past orders:** not verified as recommendation personalization. The agent receives order data for relevant tracking/cancellation turns, but this is not presented as a preference-learning feature.
+- **Live order tracking pushed into chat:** `track_order` returns status in a chat turn and the order UI has an authenticated updates stream with polling fallback. Unsolicited status events are not pushed into the active chat transcript.
+- **Voice input/output:** not implemented.
+- **Hinglish:** no explicit, separately evaluated Hinglish feature is claimed.
+- **Shared-link group ordering:** not implemented.
+- **Time/weather suggestions:** weather-based suggestions are not implemented; no external weather source is configured.
+
+The GitHub API reported repository creation at `2026-12-21T16:28:35Z` (21 December, 21:58:35 IST), after the stated 21 December 00:00 IST threshold. A fresh isolated production browser context completed registration and the documented chat/cart journey. This does not guarantee uptime through 31 January; Render Free can cold-start or sleep, so availability must be monitored until that date.
 
 ## Potential judging questions
 
@@ -148,4 +171,4 @@ No. Gemini tool-calling is integrated and was exercised in live evaluation. Some
 
 **Has the complete official rubric been satisfied?**
 
-That cannot be confirmed until the full authenticated rubric is reviewed. The repository documents the verified organizer contract and the remaining checks.
+The available official M1–M6 rubric is mapped above. Full compliance is not claimed: the profile budget can be unset, and production order confirmation/lifecycle were intentionally not exercised. No score or test assertion was changed to conceal these limits.

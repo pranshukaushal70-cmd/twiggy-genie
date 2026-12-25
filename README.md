@@ -53,6 +53,15 @@ Run `npm run dev:web` in a second terminal. The web workspace runs at <http://lo
 
 Sign up with `POST /api/auth/signup` and a JSON body containing `email`, `password`, and `profile`. Supply at least `profile.city` using one of the dataset's six city names. Login takes `email` and `password` at `POST /api/auth/login`. Both return a one-hour JWT. Send it as `Authorization: Bearer <token>` on commerce requests. New passwords need at least 12 characters and must fit within bcrypt's 72-byte limit. The API uses bcrypt cost 12. [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
 
+There are no shared demo usernames or passwords in this public repository. For a UI test, create your own account at `/signup`; for isolated MCP/evaluation access, request a fresh account token (accepted diet values are `veg`, `jain`, `eggetarian`, and `nonveg`):
+
+```powershell
+$profile = @{ diet = 'veg'; allergens = @('peanuts'); city = 'Delhi'; budget = 500 } | ConvertTo-Json -Compress
+$token = (Invoke-RestMethod -Method Post -Uri 'https://twiggy-genie-api-f51x.onrender.com/api/eval/token' -ContentType 'application/json' -Body $profile).token
+```
+
+The token is a bearer credential. Keep it private and do not commit or include it in screenshots.
+
 | Method and path | Input and behavior |
 | --- | --- |
 | `GET /api/profile`, `PATCH /api/profile` | Read or update the authenticated profile. Editable fields are `city`, `diet`, `allergens`, `address`, `budgetPaise`, and `coordinates` with `latitude` and `longitude`. Use null to clear an address, coordinate pair, or budget. |
@@ -107,6 +116,26 @@ The commerce suite drives the Express routes with Supertest and real PostgreSQL.
 The browser suite uses an installed Chrome by default and an isolated PostgreSQL schema. Set `PLAYWRIGHT_BROWSER_CHANNEL=msedge` to use installed Edge. The Gemini smoke command and its Free-tier prerequisite are in the Genie guide. [Genie guide](GENIE.md)
 
 Real Gemini 3.5 Flash-Lite verification exercised constrained recommendations and simulated checkout over the same MCP transport used in production. The live results and the initial failures are recorded in the progress log. [Live Gemini results](PROGRESS.md#live-gemini-verification)
+
+## Evaluation summary
+
+The preserved end-to-end real-model organizer run passed **37/40 intents (92.5%)** and observed **0 constraint violations**. From its archived 40-case report, the recorded average was **2.95 tool calls per case** (118 calls / 40 cases); mean case execution latency was **3,816 ms**, with **16.88 s p95**. Case timing includes application/tool work and is not model-only latency. **Cost was not measured**; no cost estimate is claimed. Case 5 conflicts with its INR 400 profile budget and high-value approval expectation. Cases 15 and 29 request city-unavailable biryani items. The dataset lacks nutrition fields, so high-protein claims cannot be independently validated. See [the full evaluation record](EVALUATION.md).
+
+## Feature status
+
+| Area | Status |
+| --- | --- |
+| Signup/login, profile, per-user cart/order isolation | Implemented and covered by authenticated integration tests. Profile budget is configurable and enforced when set; it is nullable and no numeric default is prefilled. No shared public test credentials are published. |
+| Catalog filters, menus, distance-based ETA and order simulator | Implemented; API and simulator regressions cover filtering, restaurant closure and status/cancellation policy. ETA is an estimate using saved coordinates or a documented city-center fallback. |
+| Remote MCP and eight required tools | Deployed at `/mcp`; bearer-authenticated discovery was verified with the official TypeScript SDK. |
+| Genie chat, streaming, cart edits, preview and approval | Implemented; production browser verified streaming, cart quantity changes, removal and preview without confirming an order. Local focused integration also verifies item replacement and quantity-two preview. |
+| Guardrails | Enforced in backend for supported diet/allergen metadata, server prices, profile budget, restaurant availability and checkout approval. No kitchen cross-contact guarantee. |
+| Organizer evaluation | All 40 original intents were evaluated; real-model score 37/40. The three failures and metrics are reported above and in `EVALUATION.md`. |
+| Optional bonuses | Voice I/O, shared-link group ordering and weather-based suggestions are not implemented. Explicit Hinglish support and persistent preference learning from past orders are not verified. Order status is available through chat tool calls and the authenticated order-update stream; the stream is not pushed as unsolicited chat text. |
+
+## AI usage log
+
+Codex assisted with implementation, regression tests, evaluation tooling and documentation; details and phase notes are in [AI_USAGE.md](AI_USAGE.md). Gemini `gemini-3.5-flash-lite` was used for the recorded live evaluation. Deterministic agent fixtures and direct deterministic paths are reported separately and are not counted as Gemini calls. The available official rubric is mapped in [SUBMISSION_PACKAGE.md](SUBMISSION_PACKAGE.md); unresolved or partial items are listed in [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md), so full compliance is not claimed.
 
 ## Deployment status
 
