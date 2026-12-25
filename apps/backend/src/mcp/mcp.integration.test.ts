@@ -213,6 +213,13 @@ test("issues fresh evaluation accounts, stores exact paise and disallows profile
   expect((await tokenRequest({ ...standardProfile, diet: "unknown" })).status).toBe(400);
   expect((await tokenRequest({ diet: "veg", allergens: [], city: "Delhi" })).status).toBe(400);
   expect((await result(await connect({}, first), "view_cart")).items).toEqual([]);
+
+  for (const diet of ["veg", "jain", "eggetarian", "nonveg"] as const) {
+    const token = await evaluationToken({ diet, allergens: [], city: "Delhi", budget: 500 });
+    const response = await readProfile(token);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ diet, city: "Delhi", budgetPaise: 50_000, isEvaluation: true });
+  }
 });
 
 test("uses all tools in a search, edit, preview, place, track and cancel flow", async () => {

@@ -127,7 +127,9 @@ test("registers, configures the profile and places a simulated order after mobil
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByRole("button", { name: "Profile" }).click();
   await page.getByLabel("Allergens (comma-separated)").fill("peanut");
-  await page.getByLabel("Budget (INR)").fill("1000");
+  const budget = page.getByLabel("Default order budget (INR)");
+  await expect(budget).toHaveValue("500");
+  await budget.fill("1000");
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByRole("button", { name: "Save profile" })).toHaveCount(0);
   expect(await fixture.db.user.findUnique({ where: { email } })).toMatchObject({ budgetPaise: 100000 });

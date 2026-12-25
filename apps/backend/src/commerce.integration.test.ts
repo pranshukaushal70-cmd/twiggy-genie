@@ -39,7 +39,9 @@ async function signup(profile: Record<string, unknown> = {}) {
   const response = await request(services.app).post("/api/auth/signup").send({
     email, password, profile: { city: "Bengaluru", diet: "veg", ...profile },
   }).expect(201);
-  return { ...response.body, email } as { email: string; token: string; profile: { id: string; email: string } };
+  return { ...response.body, email } as {
+    email: string; token: string; profile: { id: string; email: string; budgetPaise: number | null };
+  };
 }
 
 function auth(token: string) {
@@ -76,6 +78,20 @@ test("authenticates a normalized email, hashes passwords, and rejects bad and ex
     subject: profile.id, issuer: "twiggy-genie", audience: "twiggy-genie-api", algorithm: "HS256", expiresIn: -1,
   });
   await api.get("/api/profile").auth(expired, { type: "bearer" }).expect(401);
+});
+
+test("new signups default to INR 500 only when budget is omitted and enforce that cap", async () => {
+  const defaulted = await signup();
+  expect(defaulted.profile).toMatchObject({ budgetPaise: 50_000 });
+  expect((await auth(defaulted.token).get("/api/profile").expect(200)).body.budgetPaise).toBe(50_000);
+  const cart = await auth(defaulted.token).post("/api/cart/items", { dishId: "D0001", quantity: 2 }).expect(409);
+  expect(cart.body.error.code).toBe("BUDGET_EXCEEDED");
+  expect((await auth(defaulted.token).get("/api/cart").expect(200)).body.items).toEqual([]);
+
+  const explicit = await signup({ budgetPaise: 75_000 });
+  expect(explicit.profile.budgetPaise).toBe(75_000);
+  const explicitlyUnset = await signup({ budgetPaise: null });
+  expect(explicitlyUnset.profile.budgetPaise).toBeNull();
 });
 
 test("updates only the authenticated profile and clears the saved coordinates on an address change", async () => {
@@ -156,7 +172,7 @@ test("guards cart pricing, enforces the budget, and lets users decrease or remov
 });
 
 test("confirms server totals, isolates orders, and persists progression across clients", async () => {
-  const first = await signup({ address: "Example delivery address" });
+  const first = await signup({ address: "Example delivery address", budgetPaise: 70_000 });
   const second = await signup();
   const api = auth(first.token);
   await api.post("/api/orders", {}).expect(400);
@@ -195,7 +211,7 @@ test("confirms server totals, isolates orders, and persists progression across c
 });
 
 test("expires confirmations, rejects stale carts and profiles, and rechecks closing time", async () => {
-  const { token } = await signup();
+  const { token } = await signup({ budgetPaise: 70_000 });
   const api = auth(token);
   await api.post("/api/cart/items", { dishId: "D0001", quantity: 1 }).expect(200);
   const expired = await preview(api);
@@ -226,7 +242,7 @@ test("expires confirmations, rejects stale carts and profiles, and rechecks clos
 });
 
 test("requires a distinct high-value acknowledgement and prevents concurrent duplicate checkout", async () => {
-  const { token, profile } = await signup();
+  const { token, profile } = await signup({ budgetPaise: 300_000 });
   const api = auth(token);
   await api.post("/api/cart/items", { dishId: "D0001", quantity: 6 }).expect(200);
   const quote = await preview(api);
@@ -242,7 +258,7 @@ test("requires a distinct high-value acknowledgement and prevents concurrent dup
 });
 
 test("preserves simultaneous cart additions and invalidates other previews after checkout", async () => {
-  const { token, profile } = await signup();
+  const { token, profile } = await signup({ budgetPaise: 70_000 });
   const api = auth(token);
   const added = await Promise.all([
     api.post("/api/cart/items", { dishId: "D0001", quantity: 1 }),

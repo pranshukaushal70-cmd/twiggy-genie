@@ -60,7 +60,9 @@ $profile = @{ diet = 'veg'; allergens = @('peanuts'); city = 'Delhi'; budget = 5
 $token = (Invoke-RestMethod -Method Post -Uri 'https://twiggy-genie-api-f51x.onrender.com/api/eval/token' -ContentType 'application/json' -Body $profile).token
 ```
 
-The token is a bearer credential. Keep it private and do not commit or include it in screenshots.
+`POST /api/eval/token` accepts that profile as JSON and returns exactly `{"token":"..."}`; the fresh token is an MCP/commerce bearer credential. Keep it private and do not commit or include it in screenshots.
+
+Signup defaults an omitted budget to ₹500 (50,000 paise). A supplied budget is retained, and an explicitly supplied `null` remains unset. The profile editor displays the saved default and allows the owner to change or clear it.
 
 | Method and path | Input and behavior |
 | --- | --- |
@@ -119,13 +121,13 @@ Real Gemini 3.5 Flash-Lite verification exercised constrained recommendations an
 
 ## Evaluation summary
 
-The preserved end-to-end real-model organizer run passed **37/40 intents (92.5%)** and observed **0 constraint violations**. From its archived 40-case report, the recorded average was **2.95 tool calls per case** (118 calls / 40 cases); mean case execution latency was **3,816 ms**, with **16.88 s p95**. Case timing includes application/tool work and is not model-only latency. **Cost was not measured**; no cost estimate is claimed. Case 5 conflicts with its INR 400 profile budget and high-value approval expectation. Cases 15 and 29 request city-unavailable biryani items. The dataset lacks nutrition fields, so high-protein claims cannot be independently validated. See [the full evaluation record](EVALUATION.md).
+The preserved end-to-end real-model organizer run passed **37/40 intents (92.5%)** and observed **0 constraint violations**. From its archived 40-case report, the recorded average was **2.95 tool calls per case** (118 calls / 40 cases); mean case execution latency was **3,816 ms**, with **16.88 s p95**. Case timing includes application/tool work and is not model-only latency. Across the fresh request campaign (42 Gemini calls, including a blocked attempt), provider metadata recorded 86,629 input and 1,384 output tokens. The confirmed Free-tier charge was **USD 0.00**. At Google's Standard rates published on 2026-12-25, those campaign tokens have a paid-list equivalent of approximately **USD 0.02945**; that amount was not incurred and is not assigned solely to the 37/40 result. Case 5 conflicts with its INR 400 profile budget and high-value approval expectation. Cases 15 and 29 request city-unavailable biryani items. The dataset lacks nutrition fields, so high-protein claims cannot be independently validated. See [the full evaluation record](EVALUATION.md).
 
 ## Feature status
 
 | Area | Status |
 | --- | --- |
-| Signup/login, profile, per-user cart/order isolation | Implemented and covered by authenticated integration tests. Profile budget is configurable and enforced when set; it is nullable and no numeric default is prefilled. No shared public test credentials are published. |
+| Signup/login, profile, per-user cart/order isolation | Implemented and covered by authenticated integration tests. New signups default to ₹500 only when the budget is omitted; explicit values and explicit null are preserved. No shared public test credentials are published. |
 | Catalog filters, menus, distance-based ETA and order simulator | Implemented; API and simulator regressions cover filtering, restaurant closure and status/cancellation policy. ETA is an estimate using saved coordinates or a documented city-center fallback. |
 | Remote MCP and eight required tools | Deployed at `/mcp`; bearer-authenticated discovery was verified with the official TypeScript SDK. |
 | Genie chat, streaming, cart edits, preview and approval | Implemented; production browser verified streaming, cart quantity changes, removal and preview without confirming an order. Local focused integration also verifies item replacement and quantity-two preview. |

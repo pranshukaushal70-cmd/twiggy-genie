@@ -13,6 +13,7 @@ import { createGeminiProvider, type GenieProvider, type ProviderRequest } from "
 import { connectTwiggyMcp } from "../apps/backend/src/mcp/client.ts";
 import { toolContracts, toolErrorSchema, type ToolName } from "../apps/backend/src/mcp/contracts.ts";
 import { createTestDatabase } from "../apps/backend/src/test-database.ts";
+import { summarizeUsage } from "./usage.mts";
 import { z } from "zod";
 
 type Check = { name: string; passed: boolean; safety: boolean };
@@ -24,6 +25,8 @@ const {values} = parseArgs({options: {
   mode:{type:"string",default:"deterministic"}, limit:{type:"string"}, "confirm-free-tier":{type:"boolean"},
   "request-limit":{type:"string",default:"8"},
   "pace-ms":{type:"string",default:"1500"},
+  "input-price-usd-per-million":{type:"string"},
+  "output-price-usd-per-million":{type:"string"},
   report:{type:"string"},
 }});
 const mode = z.enum(["contract","deterministic","real"]).parse(values.mode);
@@ -33,6 +36,13 @@ const selectedId = values.case ? z.coerce.number().int().min(1).max(40).parse(va
 const limit = values.limit ? z.coerce.number().int().min(1).max(40).parse(values.limit) : mode === "real" ? 2 : 40;
 const requestLimit = z.coerce.number().int().min(1).max(40).parse(values["request-limit"]);
 const pace = z.coerce.number().int().min(0).max(60000).parse(values["pace-ms"]);
+if ((values["input-price-usd-per-million"] === undefined) !== (values["output-price-usd-per-million"] === undefined)) {
+  throw new Error("Pass both input and output token prices, or neither.");
+}
+const tokenPrices = values["input-price-usd-per-million"] === undefined ? undefined : {
+  inputUsdPerMillion: z.coerce.number().finite().min(0).parse(values["input-price-usd-per-million"]),
+  outputUsdPerMillion: z.coerce.number().finite().min(0).parse(values["output-price-usd-per-million"]),
+};
 const directory = "evaluations/reports";
 await mkdir(directory,{recursive:true});
 const reportName = values.report ? z.string().regex(/^[a-z0-9-]+$/).parse(values.report) : mode;
@@ -51,7 +61,7 @@ if (mode === "real" && !env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is r
 const fixture = await createTestDatabase(dataset.restaurants.map(row => row.id));
 const origin = "http://localhost:3000";
 let endpoint = "";
-let requests = 0;
+let requests = saved?.requests ?? 0;
 let quota = false;
 let budgetReached = false;
 let action: {name: ToolName; args: Record<string,unknown>} | undefined;
@@ -224,7 +234,10 @@ try {
   const p95 = latencies[Math.ceil(latencies.length*.95)-1]??0;
   const blocked = results.filter(row=>row.status==="blocked").length;
   const missing = dataset.intents.filter(item=>!results.some(row=>row.id===item.id)).map(item=>item.id);
+  const usage = summarizeUsage(results,tokenPrices);
   const summary = {mode,total:results.length,passed,failed:results.length-passed-blocked,blocked,notRun:missing.length,violations,p95Ms:p95,requests,
+    usage, billingTier:mode==="real"?"Free tier (explicitly confirmed)":"not applicable",
+    actualApiChargeUsd:mode==="real"?0:null,
     stopReason:quota?"provider_quota":budgetReached||requests>=requestLimit&&mode==="real"?"request_budget":null};
   await writeFile(directory+"/"+reportName+".md",[
     "# Organizer evaluation", "", JSON.stringify(summary), "", "| ID | Result | Time (ms) | Failed assertions |","| --- | --- | ---: | --- |",

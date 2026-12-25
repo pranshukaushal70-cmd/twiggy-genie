@@ -14,7 +14,7 @@
 - [x] Official M1–M6 requirements mapped in `SUBMISSION_PACKAGE.md`; README now includes success, observed violations, average calls, latency, cost status, safe test-access instructions and AI usage disclosure.
 - [x] Public repository creation time checked from GitHub metadata: 2026-12-21 21:58:35 IST, after the stated 21 December 00:00 IST threshold.
 - [x] No shared test credentials included; UI self-registration and fresh `/api/eval/token` access are documented.
-- [ ] Record the demonstration video and review it for credentials/personal information before upload.
+- [ ] Optional: record and review the demo video. The visible official submission form does not require a recorded demo video; check for any separate current official instruction before uploading one.
 - [ ] Confirm that the portal accepts the listed screenshots and attach the reviewed files if requested.
 - [ ] Verify live availability near submission time; Render Free cold starts/sleep may affect access.
 - [ ] Confirm the current portal deadline and final attachment requirements before submission.
@@ -27,14 +27,14 @@ See [EVALUATION.md](EVALUATION.md) for the fresh run and its remaining failures 
 
 | Requirement | Status |
 | --- | --- |
-| M1 Authentication/profile/isolation | Signup/login, address, diet, allergen and isolation are implemented. Budget is stored and enforced when set, but nullable and not prefilled; a required non-null default budget remains unverified. |
+| M1 Authentication/profile/isolation | Signup/login, address, diet, allergen and isolation are implemented. New signup defaults to ₹500 only when budget is omitted; explicit values/null and existing preferences are preserved. Targeted tests verify the profile response and budget enforcement; the profile form displays the returned saved value. |
 | M2 Commerce API and simulator | Implemented and covered by API/MCP/security tests, including ETA calculation and closed-restaurant rejection. |
 | M3 Remote authenticated MCP | Implemented; all eight tools discovered using the official MCP SDK against the deployed endpoint. Confirmation validation is covered by integration/security tests. |
 | M4 Genie ordering and approval | Streaming, multi-turn cart editing, clarification, preview and explicit approval are implemented. Production was verified through preview; final production placement/lifecycle was not exercised. |
 | M5 Deterministic guardrails | Diet, allergens, budget, catalog grounding, confirmation and high-value approval controls are implemented and tested. Kitchen cross-contact cannot be inferred from catalog data. |
-| M6 Intent evaluation/reporting | 40 original cases were run; real-model result is 37/40 (92.5%), with 0 observed constraint violations. README reports average calls, latency and cost status. Three failures remain documented. |
+| M6 Intent evaluation/reporting | 40 original cases were run; real-model result is 37/40 (92.5%), with 0 observed constraint violations. README reports average calls, latency, USD 0.00 confirmed Free-tier charge and a separate paid-list equivalent. Three failures remain documented. |
 
-The rubric table describes repository evidence, not an independent organizer certification. The only identified M1 ambiguity is whether “default budget” requires a non-null value on every new profile; the current implementation permits a user to leave it unset.
+The rubric table describes repository evidence, not an independent organizer certification. Production order confirmation and lifecycle remain unverified; lifecycle and cancellation have isolated local simulator coverage.
 
 ## Historical Phase 8B checkpoints (superseded by current status above)
 

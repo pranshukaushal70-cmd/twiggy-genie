@@ -248,8 +248,9 @@ export default function Workspace({ screen = "genie" }: { screen?: string }) {
           <option value="eggetarian">Eggetarian</option><option value="nonveg">Nonvegetarian</option>
         </select></label>
         <label>Allergens (comma-separated) <input className={field} name="allergens" defaultValue={profile.allergens.join(", ")} /></label>
-        <label>Budget (INR) <input className={field} name="budget" type="number" min="0.01" step="0.01"
+        <label>Default order budget (INR) <input className={field} name="budget" type="number" min="0.01" step="0.01"
           defaultValue={profile.budgetPaise === null ? "" : profile.budgetPaise / 100} /></label>
+        <p className="text-sm text-stone-600">New accounts start at ₹500. Clear this field to remove the budget cap.</p>
         <button className={button} disabled={busy}>Save profile</button>
       </form>}
       {(id || pane !== "chat") && <div className="grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

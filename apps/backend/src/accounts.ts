@@ -13,6 +13,7 @@ import { genieScopeSchema, type GenieScope, type McpIdentity } from "./genie/sco
 
 const bcryptRounds = 12;
 const tokenLifetimeSeconds = 60 * 60;
+export const defaultBudgetPaise = 50_000;
 const issuer = "twiggy-genie";
 const audience = "twiggy-genie-api";
 const genieAudience = "twiggy-genie-internal-mcp";
@@ -110,6 +111,7 @@ export function createAccounts(db: Database, secret: string) {
         const profile = await db.user.create({
           data: {
             ...profileFields(input.profile), city: input.profile.city,
+            budgetPaise: input.profile.budgetPaise === undefined ? defaultBudgetPaise : input.profile.budgetPaise,
             email: input.email, passwordHash, cart: { create: {} },
           },
           select: profileSelect,

@@ -111,8 +111,8 @@ The eight public authenticated MCP tools are:
 - [x] Authenticated MCP: <https://twiggy-genie-api-f51x.onrender.com/mcp>
 - [x] Production catalog integrity and MCP discovery evidence documented.
 - [x] Evaluation score and limitations stated without changing the original results.
-- [ ] Compare against the complete authenticated organizer rubric when available.
-- [ ] Record and review the final 3–5 minute demonstration video before submission.
+- [x] Compare the available official M1-M6 rubric against repository evidence; documented limits remain in the traceability table.
+- [ ] Optional: record and review a short walkthrough; the visible official submission form does not require a recorded demo video.
 - [ ] Confirm the current portal deadline and final attachment requirements before submission.
 - [ ] Submit the entry through the organizer portal. No submission has been made.
 
@@ -120,12 +120,12 @@ The eight public authenticated MCP tools are:
 
 | Requirement | Status and evidence |
 | --- | --- |
-| M1 — signup/login, address, diet, allergens, default budget and isolation | Signup/login, address, diet, allergen, and per-user isolation behavior are implemented and tested; production registration was browser-verified. The profile budget is persisted and enforced when configured, but is nullable and has no prefilled numeric default. If the rubric requires every new account to start with a non-null default budget, that detail remains a compliance gap; no amount is invented here. No shared production test login is published; use `/signup` or the fresh evaluation-token flow. |
+| M1 — signup/login, address, diet, allergens, default budget and isolation | Signup/login, address, diet, allergen, and per-user isolation behavior are implemented and tested; production registration was browser-verified. New signups default to ₹500 only when the budget field is omitted. A supplied numeric budget or explicit null is preserved. Existing accounts are unchanged. No shared production test login is published; use `/signup` or the fresh evaluation-token flow. |
 | M2 — cuisine/veg/price/rating/ETA filters, menus, cart, orders, closed-restaurant rejection and status simulator | Implemented in catalog/cart/orders services. `apps/backend/src/commerce.integration.test.ts`, `mcp.integration.test.ts` and security tests cover filters, closed restaurants, ownership and lifecycle transitions. ETA uses prep time plus distance-based travel; without saved coordinates it uses the documented approximate city-center fallback. |
 | M3 — remote Streamable HTTP, bearer auth, typed schemas, exact eight tools, confirmation validation and external client | Public `/mcp`; exact names listed above. Production discovery was verified with the official MCP SDK and a fresh evaluation token. Integration/security tests cover missing, malformed, expired, replayed and scoped confirmations. |
 | M4 — natural-language ordering through the same MCP tools, multi-turn quantity/replacement, clarification, preview and approval | Implemented. `chat.integration.test.ts` includes quantity-two preview, explicit approval boundary and a targeted multi-turn replacement test. Production verified streaming, budget follow-up, cart edits and preview; production order confirmation was deliberately not submitted. |
 | M5 — code-enforced diet/allergen/budget, prompt-injection defense and second approval above INR 2,000 | Enforced in backend services. `security.integration.test.ts` contains allergen/diet/profile-overrides, adversarial catalog text, budget and approval/replay cases. Catalog metadata cannot establish kitchen cross-contact. |
-| M6 — at least 25 original intents, README evaluation metrics | All 40 original intents have an end-to-end live evaluation record. README reports 37/40 success, zero observed constraint violations, 2.95 recorded calls/case, 3,816 ms mean case latency, 16.88 s p95 and cost as not measured. Original failures remain visible. |
+| M6 — at least 25 original intents, README evaluation metrics | All 40 original intents have an end-to-end live evaluation record. README reports 37/40 success, zero observed constraint violations, 2.95 recorded calls/case, 3,816 ms mean case latency, 16.88 s p95, USD 0.00 confirmed Free-tier charge and a separately labeled paid-list equivalent. Original failures remain visible. |
 
 ## Good-to-have and bonus status
 
@@ -171,4 +171,4 @@ No. Gemini tool-calling is integrated and was exercised in live evaluation. Some
 
 **Has the complete official rubric been satisfied?**
 
-The available official M1–M6 rubric is mapped above. Full compliance is not claimed: the profile budget can be unset, and production order confirmation/lifecycle were intentionally not exercised. No score or test assertion was changed to conceal these limits.
+The available official M1–M6 rubric is mapped above. Production order confirmation/lifecycle were intentionally not exercised; simulated lifecycle is verified locally. No score or test assertion was changed to conceal these limits.
