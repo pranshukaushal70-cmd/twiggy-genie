@@ -37,6 +37,8 @@ export default function Workspace({ screen = "genie" }: { screen?: string }) {
   const [reply, setReply] = useState("");
   const [trace, setTrace] = useState<string[]>([]);
   const [options, setOptions] = useState<Option[]>([]);
+  const [addingDish, setAddingDish] = useState<string | null>(null);
+  const [cartNotice, setCartNotice] = useState("");
   const [cart, setCart] = useState<Cart>();
   const [preview, setPreview] = useState<Preview>();
   const [extra, setExtra] = useState("");
@@ -186,6 +188,15 @@ export default function Workspace({ screen = "genie" }: { screen?: string }) {
     catch (cause) { setError((cause as Error).message); }
     finally { turnBusy.current = false; setBusy(false); }
   }
+  async function addRecommendation(dish: Option) {
+    if (turnBusy.current || addingDish) return;
+    setAddingDish(dish.id); setCartNotice(""); turnBusy.current = true; setBusy(true); setError(""); clearPreview();
+    try {
+      const response = await api("/cart/items", post({ dishId: dish.id, quantity: 1 }));
+      setCart(await response.json()); setCartNotice(`${dish.name} added to cart.`);
+    } catch (cause) { setCartNotice(""); setError((cause as Error).message); }
+    finally { turnBusy.current = false; setBusy(false); setAddingDish(null); }
+  }
   async function reviewCart() {
     if (turnBusy.current) return;
     turnBusy.current = true; setBusy(true); setError(""); clearPreview();
@@ -249,7 +260,8 @@ export default function Workspace({ screen = "genie" }: { screen?: string }) {
             {messages.map((item, index) => <p className="rounded border p-2 whitespace-pre-wrap" key={index}><b>{item.role === "user" ? "You" : "Genie"}</b> <MessageText text={item.content}/></p>)}
             {reply && <p>{reply}</p>}
           </div>
-          {options.length > 0 && <ol className="list-decimal pl-5">{options.map((dish) => <li key={dish.id}>{dish.name} · {money(dish.pricePaise)} · about {dish.delivery.etaMinutes} min</li>)}</ol>}
+          {options.length > 0 && <ol className="list-decimal pl-5">{options.map((dish) => <li key={dish.id} className="py-1">{dish.name} · {money(dish.pricePaise)} · about {dish.delivery.etaMinutes} min <button className="ml-2 underline" disabled={busy || addingDish !== null} onClick={() => void addRecommendation(dish)}>{addingDish === dish.id ? "Adding…" : "Add to cart"}</button></li>)}</ol>}
+          {cartNotice && <p role="status">{cartNotice}</p>}
           <form onSubmit={send} className="flex gap-2">
             <input className={field + " min-w-0 flex-1"} aria-label="Message" placeholder="What would you like to eat?" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={4000} />
             <button className={button} disabled={busy || !draft.trim()}>Send</button>
