@@ -5,10 +5,18 @@
 - [x] Explicit human approval, with a separate high-value approval stage.
 - [x] Catalog integrity and database migration checks.
 - [x] Deterministic and live evaluation evidence with distinct scopes and known gaps.
+- [x] Submission package drafted in [SUBMISSION_PACKAGE.md](SUBMISSION_PACKAGE.md); it preserves the 37/40 real-model result and states limitations.
+- [x] 3–5 minute interaction script drafted in [DEMO_SCRIPT.md](DEMO_SCRIPT.md).
+- [x] Existing sanitized screenshots identified in the demo script; evidence remains local under ignored `test-results/`.
 - [ ] Verify five distinct days of meaningful development. The Phase 7 baseline contained commits on December 21 and 22, 2026. Confirm the final public history without changing commit dates.
 - [ ] Check the authenticated portal for any requirements absent from the local brief.
 - [x] Public Render Free frontend/backend and Neon Free database verified: [frontend](https://twiggy-genie-web-ohbm.onrender.com), [backend](https://twiggy-genie-api-f51x.onrender.com), [MCP](https://twiggy-genie-api-f51x.onrender.com/mcp). See deployment evidence and cold-start limitation in [DEPLOYMENT.md](DEPLOYMENT.md).
-- [ ] Submit after the remaining requirements are verified. The authenticated portal deadline was reported as December 27, 2026 at 11:59 PM IST. An earlier public rules page gave December 26. Use December 26 as the readiness target.
+- [x] Real-model evaluation documented as 37/40 (92.5%) with Cases 5, 15 and 29 and the nutrition-data limitation disclosed.
+- [ ] Record the demonstration video and review it for credentials/personal information before upload.
+- [ ] Confirm that the portal accepts the listed screenshots and attach the reviewed files if requested.
+- [ ] Verify live availability near submission time; Render Free cold starts/sleep may affect access.
+- [ ] Confirm current portal deadline and any five-distinct-day commit-history requirement in the organizer portal; do not infer these from repository notes alone.
+- [ ] Submit only after the portal requirements, deadline, required attachments and repository-history condition are confirmed.
 
 See [EVALUATION.md](EVALUATION.md) for the fresh run and its remaining failures before presenting the demo.
 
@@ -21,11 +29,7 @@ See [EVALUATION.md](EVALUATION.md) for the fresh run and its remaining failures 
 
 ## Demo walkthrough
 
-1. Follow local setup in [README.md](README.md). Open the storefront and show seeded restaurants.
-2. Sign in and set a dietary preference, allergen exclusion and budget. In Genie, ask for a meal within those constraints and inspect the tool trace.
-3. Add a grounded recommendation and review the cart. Show its exact simulated total and click approval. For high-value checkout, demonstrate that the first approval alone cannot place the order.
-4. Open Orders and show status updates. Cancel a still-eligible simulated order.
-5. Connect an official MCP SDK client using the [MCP guide](MCP.md). Show discovery and a read-only tool call. Summarize the evidence from [EVALUATION.md](EVALUATION.md).
+Use [DEMO_SCRIPT.md](DEMO_SCRIPT.md). Show catalog-backed streamed recommendations, cart quantity and total changes, then a simulated checkout preview. Stop before final confirmation; production order confirmation and lifecycle remain unverified. The full authenticated official rubric has not been reviewed, so complete rubric compliance is not claimed.
 # Phase 8B checkpoint
 
 - [x] Neon catalog field comparison: 120 restaurants, 3,000 dishes; zero mismatches, duplicates, or orphan dishes.
