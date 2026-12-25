@@ -44,3 +44,13 @@ See [EVALUATION.md](EVALUATION.md) for the fresh run and its remaining failures 
 - [x] Fresh production chunks, registration, Genie stream and recommendation add-to-cart; server total ₹92.
 - [ ] Quantity/removal/preview browser proof; prior attempt ran while UI was busy and controls disabled.
 - [x] Production cart quantity changes, removal, empty state and checkout preview verified with server totals; stopped before order confirmation.
+
+## Current submission status
+
+- [x] Public Render frontend/backend and Neon catalog verified (120 restaurants, 3,000 dishes).
+- [x] Real Gemini production streaming and authenticated discovery of all eight MCP tools.
+- [x] Production registration, recommendations, budget follow-up, cart add/update/remove and simulated preview.
+- [x] No real order or payment created.
+- [ ] Real-model organizer evaluation 37/40; cases 5, 15 and 29 remain failed (see EVALUATION.md).
+- [ ] Demo video and full authenticated organizer rubric review remain outstanding.
+- [ ] Nutrition matching is unverifiable because nutrition fields are absent; account for Render Free cold starts.

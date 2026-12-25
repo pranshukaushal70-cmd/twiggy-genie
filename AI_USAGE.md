@@ -25,4 +25,6 @@ The project owner confirmed Free-tier billing in Google AI Studio before Codex r
 
 ## Phase 8B
 
-Codex reviewed the Render and Neon dashboards, prepared the Render Blueprint and an official-MCP deployment smoke script, disabled idle production database polling, and separated pooled runtime DB access from direct migration access. The local rehearsal and regression results are documented in `PROGRESS.md` and `DEPLOYMENT.md`. Provider dashboards were inspected read-only; no service or cloud database was created, no credential was copied into the repository, and no production claim was inferred from local tests.
+Codex prepared the Render Blueprint and production smoke script, then assisted with deploying the frontend and backend to Render Free and importing the verified catalog into Neon Free. Production smoke and browser journeys verified authenticated MCP discovery, Gemini streaming, cart changes and preview. No credentials were committed. See `DEPLOYMENT.md` and `PROGRESS.md` for evidence and limitations.
+
+Current status supersedes earlier checkpoint statements: Render frontend/backend and Neon are deployed; real production Gemini was confirmed. Browser verification covered registration, streamed recommendations, budget follow-up, cart add/quantity change/removal and simulated preview. No order was placed. Evaluation is 37/40. Nutrition suitability is unverifiable without nutrition fields; Render Free can cold-start.

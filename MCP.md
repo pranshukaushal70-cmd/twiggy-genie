@@ -122,3 +122,5 @@ The production MCP origin is not yet available. The local built-backend smoke te
 # Public endpoint
 
 Production MCP endpoint: `https://twiggy-genie-api-f51x.onrender.com/mcp`. Official SDK smoke authenticated with a fresh evaluation token and listed all eight tools on 2026-12-24.
+
+Current production MCP endpoint: `https://twiggy-genie-api-f51x.onrender.com/mcp`. Authenticated official SDK discovery returned all eight tools. Production Gemini and simulated cart/preview were verified; order placement was not performed. Earlier pre-deployment notes are historical.

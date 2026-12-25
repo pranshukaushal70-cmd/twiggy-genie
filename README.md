@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-Production: [Storefront](https://twiggy-genie-web-ohbm.onrender.com), [API](https://twiggy-genie-api-f51x.onrender.com), [MCP](https://twiggy-genie-api-f51x.onrender.com/mcp). On 2026-12-24 public smoke verification passed health/readiness, storefront, evaluation-token authentication, official authenticated MCP discovery of all eight tools, and isolated empty cart. Initial health latency was 7,587 ms. No order was created. Production Gemini conversations and checkout flows remain unverified.
+Production: [Storefront](https://twiggy-genie-web-ohbm.onrender.com), [API](https://twiggy-genie-api-f51x.onrender.com), [MCP](https://twiggy-genie-api-f51x.onrender.com/mcp). Production verified: real Gemini streaming, authenticated discovery of eight MCP tools, registration, budget context follow-up, recommendation Add to Cart, quantity changes, removal, server totals ₹92→₹184→₹92, and simulated ₹92 checkout preview (about 25 minutes). No order was confirmed. Neon field comparison matched 120 restaurants and 3,000 dishes. Render Free cold starts remain possible.
 
 See [agent failure analysis](AGENT_FAILURES.md) for the relationship between the live evaluation failures and the Phase 8A+ changes.
 
@@ -108,7 +108,7 @@ Real Gemini 3.5 Flash-Lite verification exercised constrained recommendations an
 
 ## Deployment status
 
-The production configuration and built-service rehearsal are documented in [DEPLOYMENT.md](DEPLOYMENT.md). No public service or new cloud database has been created and no deployment cost has been incurred. The existing Neon project was left untouched. Cloud provisioning and public publication remain pending action-time authorization in the connected provider UI.
+Production deployment and its verified scope are documented in [DEPLOYMENT.md](DEPLOYMENT.md). The application uses Render Free and Neon Free; service cold starts may delay access.
 # Browser verification update — 2026-12-25
 
-An initial Chrome Playwright visit returned Render HTTP 502. A bounded retry on 2026-12-25 then returned HTTP 200. A separate isolated production journey reached the Genie page, registered a disposable account, opened catalog browsing and verified mobile width without overflow. No console/page/request errors were recorded. Chat stream, cart and checkout remain unverified in that journey; no order was placed.
+An initial Chrome visit returned HTTP 502; a bounded retry recovered. Later isolated production browser runs verified registration, streamed recommendations, cart add/update/remove and simulated checkout preview without order confirmation. See EVALUATION.md for evidence and remaining limits.
