@@ -87,3 +87,6 @@ Three requests completed in one temporary runner with fresh evaluation users. On
 ## Production Playwright journey — 2026-12-25
 
 Landing, isolated registration, streamed Genie response, 12 recommendation rows, and same-conversation budget follow-up passed at 390px. A reproducible UI limitation blocked cart work: recommendation rows have no add-to-cart button; Playwright’s `ol li button` locator timed out after 30 seconds. Cart operations and preview were not verified. No order was placed. A sanitized chat screenshot is retained only in ignored local test-results; no screenshot was published.
+## Recommendation cart UI
+
+The Add to cart control is implemented and uses the existing authenticated cart API. Local web typecheck, lint, and build passed. Production Playwright reached HTTP 200 but a Next.js chunk request failed before registration UI rendered; therefore cart quantity/removal and preview are not claimed as production verified.

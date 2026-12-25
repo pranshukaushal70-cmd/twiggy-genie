@@ -39,3 +39,5 @@ See [EVALUATION.md](EVALUATION.md) for the fresh run and its remaining failures 
 - [ ] Production chat streaming, cart and checkout browser journey.
 - [x] Production landing, isolated registration, Genie streaming, recommendations, budget follow-up at 390px.
 - [ ] Add-to-cart control on recommendation results; cart and preview browser verification blocked by missing control.
+- [x] Add-to-cart control implemented through existing authenticated API; local checks passed.
+- [ ] Production cart/preview journey: blocked by failed Next.js chunk request before account UI rendered.
