@@ -41,3 +41,5 @@ See [EVALUATION.md](EVALUATION.md) for the fresh run and its remaining failures 
 - [ ] Add-to-cart control on recommendation results; cart and preview browser verification blocked by missing control.
 - [x] Add-to-cart control implemented through existing authenticated API; local checks passed.
 - [ ] Production cart/preview journey: blocked by failed Next.js chunk request before account UI rendered.
+- [x] Fresh production chunks, registration, Genie stream and recommendation add-to-cart; server total ₹92.
+- [ ] Quantity/removal/preview browser proof; prior attempt ran while UI was busy and controls disabled.

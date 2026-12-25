@@ -152,3 +152,6 @@ Playwright/Chrome on 390px: landing HTTP 200 after bounded retry; isolated accou
 ## Recommendation-to-cart fix and production retry — 2026-12-25
 
 Added per-recommendation Add to cart controls in Genie. They call the existing authenticated `/cart/items` API with the actual recommended dish ID, use authoritative cart response/totals, prevent concurrent duplicate adds, and show pending/success/error state. Web typecheck, lint, and production build passed. Commit `fa944bd` pushed to main. Production journey reached frontend HTTP 200 but a Next.js JS chunk request failed; the Create account button did not render. Cart/preview production verification remains blocked pending a healthy asset load. No order created.
+## Fresh deployed browser verification — 2026-12-25
+
+Fresh Chrome context loaded frontend HTTP 200 with no failed JS chunks. Isolated registration, Genie streaming (HTTP 200, 12 recommendations), and recommendation Add to Cart succeeded. Cart showed Dabeli (Large), quantity 1, subtotal/total ₹92, charges ₹0. Screenshot evidence is in ignored test-results (`live-recommendations.png`, `live-checkout-preview.png`). Quantity/removal/preview are inconclusive: the script clicked while the UI still showed Working and controls were disabled; no claim of success. No order was placed.

@@ -90,3 +90,6 @@ Landing, isolated registration, streamed Genie response, 12 recommendation rows,
 ## Recommendation cart UI
 
 The Add to cart control is implemented and uses the existing authenticated cart API. Local web typecheck, lint, and build passed. Production Playwright reached HTTP 200 but a Next.js chunk request failed before registration UI rendered; therefore cart quantity/removal and preview are not claimed as production verified.
+## Fresh production browser run — 2026-12-25
+
+All Next.js chunks loaded (no failed chunk events); landing 200, isolated registration and streamed chat 200 passed. Twelve recommendations rendered. Adding Dabeli (Large) succeeded; server cart showed 1 ×, subtotal/total ₹92 and charges ₹0. Automated quantity/removal/preview attempts occurred while the UI remained busy, so they were disabled and are inconclusive. Screenshots are local in ignored test-results; no order was placed.
