@@ -43,3 +43,4 @@ See [EVALUATION.md](EVALUATION.md) for the fresh run and its remaining failures 
 - [ ] Production cart/preview journey: blocked by failed Next.js chunk request before account UI rendered.
 - [x] Fresh production chunks, registration, Genie stream and recommendation add-to-cart; server total ₹92.
 - [ ] Quantity/removal/preview browser proof; prior attempt ran while UI was busy and controls disabled.
+- [x] Production cart quantity changes, removal, empty state and checkout preview verified with server totals; stopped before order confirmation.

@@ -93,3 +93,6 @@ The Add to cart control is implemented and uses the existing authenticated cart 
 ## Fresh production browser run — 2026-12-25
 
 All Next.js chunks loaded (no failed chunk events); landing 200, isolated registration and streamed chat 200 passed. Twelve recommendations rendered. Adding Dabeli (Large) succeeded; server cart showed 1 ×, subtotal/total ₹92 and charges ₹0. Automated quantity/removal/preview attempts occurred while the UI remained busy, so they were disabled and are inconclusive. Screenshots are local in ignored test-results; no order was placed.
+## Production cart and preview journey — 2026-12-25
+
+Fresh mobile Playwright context and isolated account. Genie streamed 12 recommendations. Add-to-cart API returned HTTP 200; server cart showed Dabeli (Large), 1 ×, subtotal/total ₹92, charges ₹0. Increase changed total to ₹184; decrease restored ₹92; removal showed the empty-cart prompt. Re-adding the item and reviewing produced a simulated order preview for ₹92, estimated 25 minutes, with expiry. Test stopped before Confirm order. Browser errors: none. Sanitized screenshots `test-results/cart-quantity-one.png` and `test-results/checkout-preview.png` are local and ignored, not committed.

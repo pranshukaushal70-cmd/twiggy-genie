@@ -155,3 +155,4 @@ Added per-recommendation Add to cart controls in Genie. They call the existing a
 ## Fresh deployed browser verification — 2026-12-25
 
 Fresh Chrome context loaded frontend HTTP 200 with no failed JS chunks. Isolated registration, Genie streaming (HTTP 200, 12 recommendations), and recommendation Add to Cart succeeded. Cart showed Dabeli (Large), quantity 1, subtotal/total ₹92, charges ₹0. Screenshot evidence is in ignored test-results (`live-recommendations.png`, `live-checkout-preview.png`). Quantity/removal/preview are inconclusive: the script clicked while the UI still showed Working and controls were disabled; no claim of success. No order was placed.
+Condition-based production Playwright verification now passed for add, quantity increase/decrease, removal, empty state, and simulated checkout preview. Server totals were ₹92 → ₹184 → ₹92; preview ₹92 / 25 min. Stopped before confirmation. Mobile run reported no browser errors; local ignored screenshots saved.
