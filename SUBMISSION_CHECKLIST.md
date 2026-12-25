@@ -30,7 +30,7 @@ See [EVALUATION.md](EVALUATION.md) for the fresh run and its remaining failures 
 | M1 Authentication/profile/isolation | Signup/login, address, diet, allergen and isolation are implemented. New signup defaults to ₹500 only when budget is omitted; explicit values/null and existing preferences are preserved. Targeted tests verify the profile response and budget enforcement; the profile form displays the returned saved value. |
 | M2 Commerce API and simulator | Implemented and covered by API/MCP/security tests, including ETA calculation and closed-restaurant rejection. |
 | M3 Remote authenticated MCP | Implemented; all eight tools discovered using the official MCP SDK against the deployed endpoint. Confirmation validation is covered by integration/security tests. |
-| M4 Genie ordering and approval | Streaming, multi-turn cart editing, clarification, preview and explicit approval are implemented. Production was verified through preview; final production placement/lifecycle was not exercised. |
+| M4 Genie ordering and approval | Streaming, multi-turn cart editing, clarification, preview and explicit approval are implemented. Production simulator preview, deliberate approval, placement, all lifecycle states through `DELIVERED`, and separate cancellation were verified; no external fulfillment/payment exists. |
 | M5 Deterministic guardrails | Diet, allergens, budget, catalog grounding, confirmation and high-value approval controls are implemented and tested. Kitchen cross-contact cannot be inferred from catalog data. |
 | M6 Intent evaluation/reporting | 40 original cases were run; real-model result is 37/40 (92.5%), with 0 observed constraint violations. README reports average calls, latency, USD 0.00 confirmed Free-tier charge and a separate paid-list equivalent. Three failures remain documented. |
 
@@ -52,17 +52,17 @@ Use [DEMO_SCRIPT.md](DEMO_SCRIPT.md). Show catalog-backed streamed recommendatio
 - [x] Five migrations applied; Prisma drift check clean.
 - [x] Three focused seed/verifier tests passed; lint and sequential TypeScript checks passed.
 - [x] Both Render Free services configured for Singapore in `render.yaml`.
-- [ ] Public Render deployment and external endpoint verification.
+- [x] Public Render deployment and external endpoint verification (completed in later checkpoints).
 - [x] Public smoke: frontend/API, readiness, evaluation token, eight authenticated MCP tools, isolated cart.
-- [ ] Production Gemini conversation and full checkout/browser journey.
+- [x] Production Gemini conversation, cart/preview journey, and simulator lifecycle (later evidence is recorded below and in `DEPLOYMENT.md`).
 - [x] Production landing, isolated registration, Genie navigation and mobile catalog entry verified after a transient HTTP 502; no overflow or browser errors.
-- [ ] Production chat streaming, cart and checkout browser journey.
+- [x] Production chat streaming, cart and checkout preview browser journey (completed in later checkpoints).
 - [x] Production landing, isolated registration, Genie streaming, recommendations, budget follow-up at 390px.
-- [ ] Add-to-cart control on recommendation results; cart and preview browser verification blocked by missing control.
+- [x] Historical Add-to-cart control gap was fixed; production cart and preview were verified afterward.
 - [x] Add-to-cart control implemented through existing authenticated API; local checks passed.
-- [ ] Production cart/preview journey: blocked by failed Next.js chunk request before account UI rendered.
+- [x] Historical Next.js chunk failure was transient; fresh production chunks and the browser journey were verified afterward.
 - [x] Fresh production chunks, registration, Genie stream and recommendation add-to-cart; server total ₹92.
-- [ ] Quantity/removal/preview browser proof; prior attempt ran while UI was busy and controls disabled.
+- [x] Historical busy-control attempt was superseded by successful production quantity, removal, empty-cart and checkout-preview verification.
 - [x] Production cart quantity changes, removal, empty state and checkout preview verified with server totals; stopped before order confirmation.
 
 ## Current submission status
@@ -70,7 +70,9 @@ Use [DEMO_SCRIPT.md](DEMO_SCRIPT.md). Show catalog-backed streamed recommendatio
 - [x] Public Render frontend/backend and Neon catalog verified (120 restaurants, 3,000 dishes).
 - [x] Real Gemini production streaming and authenticated discovery of all eight MCP tools.
 - [x] Production registration, recommendations, budget follow-up, cart add/update/remove and simulated preview.
-- [x] No real order or payment created.
+- [x] Signup without a budget saved and displayed the ₹500 default; production ordering is simulator-only with no payment/restaurant integration.
 - [ ] Real-model organizer evaluation 37/40; cases 5, 15 and 29 remain failed (see EVALUATION.md).
 - [ ] Demo video and full authenticated organizer rubric review remain outstanding.
 - [ ] Nutrition matching is unverifiable because nutrition fields are absent; account for Render Free cold starts.
+
+Production lifecycle and cancellation are verified in `DEPLOYMENT.md` using isolated authenticated simulator accounts and explicit harness approval. No real-world restaurant order or payment was created.

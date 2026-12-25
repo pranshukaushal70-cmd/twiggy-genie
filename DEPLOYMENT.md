@@ -51,9 +51,8 @@ The local production rehearsal uses a fresh isolated PostgreSQL schema, starts t
 
 ## Current limitations
 
-- The user explicitly confirmed Neon Free provisioning, two Render Free services and public deployment on December 23, 2026. Provisioning is currently blocked by browser control: the browser access host is unavailable, and native Chrome actions return its accessibility text while screenshots remain on VS Code. No successful resource creation has been observed. Restore browser control and inspect resources again before creating anything.
-- Neon access exists, but its existing project is unrelated and was not modified. A new production database and connection strings do not yet exist.
-- Production URLs exist and are recorded above. Free-tier availability through January 31, 2027 is not guaranteed; cold starts and quotas remain limitations.
+- The public Render services and Neon database are provisioned and reachable at the URLs above. New-account signup without a budget was verified to persist and display the ₹500 default; existing and explicitly supplied preferences remain unchanged.
+- Production browser verification has confirmed registration, streamed recommendations, and authenticated MCP discovery. The simulator lifecycle check is recorded below; real restaurant fulfillment and payment are not integrated.
 - Free-tier eligibility through January 31, 2027 cannot be guaranteed; quotas, sleep, account limits, and provider policies can change.
 - No deployment cost has been incurred. The plan target is INR 0; account review must be stopped if any payment details or paid choice are requested.
 
@@ -64,3 +63,9 @@ The public backend returned HTTP 200 for a fresh isolated evaluation user in Del
 A separate isolated Hyderabad evaluation user (nonvegetarian, INR 1,000 budget) requested the same dish. HTTP 200 produced a simulated preview for source dish D1898 at R076, Hyderabadi Chicken Biryani (Combo), unit INR 286, quantity 2, total INR 572. Preview required approval; the test stopped before approval and no order was placed. Wall-clock was 2,402 ms; SSE completion was 2,173 ms; telemetry had zero Gemini requests and four MCP tool calls.
 
 A fresh production Chrome context registered an isolated account and displayed the Delhi alternatives. Desktop and 390px mobile screenshots were captured at `test-results/production-unavailable-alternatives-desktop.png` and `test-results/production-unavailable-alternatives-mobile.png`; these are ignored local artifacts. The browser check reported no console or failed-request errors. Public responses show the backend behavior from b59e602 is live; the Render dashboard deployment ID was not independently read.
+
+## Production verification after edb13f1 — 2026-12-25
+
+An isolated production signup omitted the budget; the API returned `budgetPaise=50000` and the authenticated profile UI displayed ₹500. The deployed frontend and backend responded, and authenticated `POST /api/eval/token` plus `/mcp` tool discovery returned all eight required tools. The order code and production service configuration were inspected: checkout is a local simulator with no payment processor or restaurant fulfillment integration.
+
+Using authenticated MCP with a fresh isolated evaluation user, catalog-backed dish D2118 at restaurant R085 (₹272, 24-minute estimate) was added within a ₹1,000 profile budget. `preview_order` matched the server cart amount and required approval. The harness then supplied a separate explicit approval action to `place_order`. Authenticated tracking returned, in order, `PLACED`, `ACCEPTED`, `PREPARING`, `OUT_FOR_DELIVERY`, and `DELIVERED`. A second simulated checkout was placed and `cancel_order` returned `CANCELLED`. The test completed without a payment processor or external restaurant fulfillment. The deployed endpoints were also verified through a fresh signup (omitted budget persisted as ₹500), login, evaluation-token issuance, and authenticated discovery of all eight MCP tools. Render's dashboard deployment SHA was not independently queried; current deployed behavior for the tested changes was observed directly.
